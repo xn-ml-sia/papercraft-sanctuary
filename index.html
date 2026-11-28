@@ -2,149 +2,237 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-scale=1.0">
-    <title>The Paper Sanctuary</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Paper Traveler: An Endless Walk</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display&display=swap');
         :root {
-            --bg-color: #0a0a0c;
-            --paper-base: #dcdcdc;
-            --paper-shadow: rgba(0, 0, 0, 0.4);
-            --flower-color: #ffd700; /* Gold */
-            --glow: rgba(255, 215, 0, 0.4);
+            --bg: #0a0a0c;
+            --stone-color: #2a2a2e;
+            --accent-gold: #ffd700;
+            --hud-color: rgba(0, 255, 136, 0.6);
         }
 
         body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            background-color: var(--bg-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
-            font-family: 'Playfair Display', serif;
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: var(--bg); color: #fff;
+            font-family: 'Space Mono', monospace; overflow: hidden;
         }
 
-        .lens-container {
+        /* Macro Lens Perspective */
+        .viewport {
             position: relative;
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            perspective: 1000px;
-            filter: blur(0.5px);
+            width: 100vw; height: 100vh;
+            perspective: 800px;
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden;
         }
 
-        .lens-container::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: radial-gradient(circle, transparent 30%, rgba(0,0,0,0.4) 100%);
-            box-shadow: inset 0 0 100px rgba(0,0,0,0.8);
+        .lens-overlay {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.7) 100%);
+            pointer-events: none; z-index: 100;
         }
 
+        /* The Paper World */
         .world {
             position: relative;
-            width: 400px;
-            height: 400px;
+            width: 2000px; height: 2000px;
             transform-style: preserve-3d;
-            transform: rotateX(60deg) rotateZ(-20deg);
-            animation: sway 10s ease-in-out infinite;
-        }
-
-        @keyframes sway {
-            0%, 100% { transform: rotateX(60deg) rotateZ(-20deg) translateY(0px); }
-            50% { transform: rotateX(65deg) rotateZ(-15deg) translateY(-10px); }
-        }
-
-        .ground {
-            position: absolute;
-            width: 500px;
-            height: 500px;
+            transform: rotateX(70deg) translateZ(-200px);
             background: #1a1a1e;
-            background-image: radial-gradient(#2a2a2e 1px, transparent 1px);
-            background-size: 20px 20px;
-            transform: translate(-50%, -50%) rotateX(-90deg);
-            border-radius: 4px;
-            box-shadow: 
-                0 20px 50px rgba(0,0,0,0.8),
-                inset 0 0 100px rgba(0,0,0,0.5);
-            border: 1px solid #222;
+            background-image: 
+                radial-gradient(#222 1px, transparent 1px),
+                linear-gradient(to bottom, #1a1a1e, #0a0a0c);
+            background-size: 40px 40px, 100% 100%;
+            animation: ground-move 40s linear infinite;
         }
 
-        .flower-container {
+        @keyframes ground-move {
+            from { background-position: 0 0; }
+            to { background-position: 0 2000px; }
+        }
+
+        /* The Paper Protagonist (The Hound) */
+        .hound {
             position: absolute;
-            top: 50%;
-            left: 50%;
+            bottom: 40%; left: 50%;
+            width: 80px; height: 60px;
             transform-style: preserve-3d;
-            transform: translate(-50%, -50%) translateZ(20px);
-            animation: breathe 4s ease-in-out infinite;
+            transform: translate(-50%, 0) translateZ(20px);
+            animation: walk-bob 0.6s ease-in-out infinite;
         }
 
-        @keyframes breathe {
-            0%, 100% { transform: translate(-50%, -50%) translateZ(20px) scale(1); }
-            50% { transform: translate(-50%, -50%) translateZ(40px) scale(1.05); }
+        @keyframes walk-bob {
+            0%, 100% { transform: translate(-50%, 0) translateZ(20px) rotateX(-5deg); }
+            50% { transform: translate(-50%, -10px) translateZ(25px) rotateX(5deg); }
         }
 
-        .paper-petal {
+        /* Paper Layers: Hound & Fruit */
+        .paper-piece {
             position: absolute;
-            width: 60px;
-            height: 100px;
-            background: var(--flower-color);
-            clip-path: ellipse(40% 100% at 50% 50%);
-            opacity: 0.8;
-            transform-origin: bottom center;
-            filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.3));
+            background: #e0e0e0;
+            box-shadow: 
+                -5px 5px 0 rgba(0,0,0,0.3),
+                5px -2px 0 rgba(255,255,255,0.2);
+            border-radius: 2px;
         }
 
-        .petal-1 { transform: rotate(0deg) translateZ(10px); background: #ffed4a; }
-        .petal-2 { transform: rotate(72deg) translateZ(10px); background: #ffd700; }
-        .petal-3 { transform: rotate(144deg) translateZ(10px); background: #ffcc00; }
-        .petal-4 { transform: rotate(216deg) translateZ(10px); background: #e6b800; }
-        .petal-5 { transform: rotate(288deg) translateZ(10px); background: #cc9900; }
-
-        .stem {
-            position: absolute;
-            width: 8px;
-            height: 150px;
-            background: #2d5a27;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%) rotateX(-90deg);
-            transform-origin: bottom;
-            border-radius: 4px;
-            box-shadow: inset -4px 0 10px rgba(0,0,0,0.4);
+        .hound-body {
+            width: 80px; height: 40px;
+            background: #4a3a2a;
+            border-radius: 15px 25px 5px 5px;
+            transform-style: preserve-3d;
         }
 
-        .message {
+        .fruit {
             position: absolute;
-            bottom: 10%;
-            color: rgba(255,255,255,0.5);
-            font-size: 1.2rem;
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            transform-style: preserve-3d;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateZ(30px) scale(1); }
+            50% { transform: translateZ(50px) scale(1.1); }
+        }
+
+        /* HUD - Spiritual Telemetry */
+        .hud {
+            position: absolute;
+            inset: 40px;
             pointer-events: none;
+            z-index: 1000;
+            border: 1px solid rgba(0, 255, 136, 0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hud-top { display: flex; justify-content: space-between; }
+        .hud-bottom { display: flex; flex-direction: column; align-items: center; }
+
+        .stat { font-size: 0.7rem; color: var(--hud-color); text-transform: uppercase; letter-spacing: 2px; }
+        .wisdom-box {
+            max-width: 400px;
+            text-align: center;
+            background: rgba(0,0,0,0.6);
+            padding: 20px;
+            border-radius: 4px;
+            border-top: 2px solid var(--hud-color);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 2s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .wisdom-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-style: italic;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .lesson-text {
+            font-size: 0.8rem;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
     </style>
 </head>
 <body>
-    <div class="lens-container">
-        <div class="world">
-            <div class="ground"></div>
-            <div class="flower-container">
-                <div class="stem"></div>
-                <div class="paper-petal petal-1"></div>
-                <div class="paper-petal petal-2"></div>
-                <div class="paper-petal petal-3"></div>
-                <div class="paper-petal petal-4"></div>
-                <div class="paper-petal petal-5"></div>
+    <div class="viewport">
+        <div class="lens-overlay"></div>
+        <div classs class="hud">
+            <div class="hud-top">
+                <div class="stat" id="stat-id">SYSTEM: ACTIVE</div>
+                <div class="stat" id    ="stat-sync">SYNC: 100%</div>
+            </div>
+            <div class="hud-bottom">
+                <div class="wisdom-box" id="wisdom-container">
+                    <span class="wisdom-text" id="wisdom-text">Finding the path...</span>
+                    <span class="lesson-text" id="lesson-text">Initialize trajectory</span>
+                </div>
             </div>
         </div>
-        <div class="message">Breathe.</div>
+        <div class="world" id="world">
+            <div class="ground"></div>
+            <div class="hound" id="hound">
+                <div class="paper-piece hound-body"></div>
+            </div>
+            <!-- Fruits will be injected here -->
+        </div>
     </div>
+
+    <script>
+        const data = {
+            "lessons": [
+                {"title": "Ember Berry", "wisdom": "The spark does not burn the hand that understands its purpose.", "lesson": "Passion requires containment to become light.", "color": "#ff4500"},
+                {"title": "Void Grape", "wisdom": "Emptiness is not absence; it is the capacity to be filled.", "lesson": "Silence is the foundation of all sound.", "color": "#483d8b"},
+                {"title": "Echo Pear", "wisdom": "The world is the reverberation of your own stride.", "lesson": "Action is a conversation with the universe.", "color": "#deb887"},
+                {"title": "Anchor Apple", "wisdom": "Attachment is the weight that prevents the dance.", "lesson": "Release the heavy to embrace the light.", "color": "#8b0000"},
+                {"title": "Prism Plum", "wisdom": "Truth is the spectrum, not the single beam.", "lesson": "Complexity is just simplicity viewed from multiple angles.", "color": "#9370db"},
+                {"title": "River Grape", "wisdom": "To resist the flow is to tire; to join it is to arrive.", "lesson": "Effort is a choice; grace is a state of being.", "color": "#2e8b57"},
+                {"title": "Mountain Melon", "wisdom": "The summit is found in the step, not the view.", "lesson": "Presence is the only true progress.", "color": "#8fbc8f"},
+                {"title": "Shadow Seed", "wisdom": "The shadow is the proof that light has arrived.", "lesson": "Embrace the dark to understand the bright.", "color": "#2f4f4f"},
+                {"title": "Mirror Mint", "wisdom": "The landscape you see is the landscape you are.", "lesson": "The observer and the observed are one.", "color": "#00ced1"},
+                {"title": "Infinite Fig", "wisdom": "The leaf knows the forest, and the forest knows the leaf.", "lesson": "Separation is the ultimate illusion.", "color": "#ff69b4"}
+            ]
+        };
+
+        const world = document.getElementById('world');
+        const wisdomText = document.getElementById('wisdom-text');
+        const lessonText = document.getElementById('lesson-text');
+        const statSync = document.getElementById('stat-sync');
+        const statId = document.getElementById('stat-id');
+
+        let currentIdx = 0;
+
+        function createFruit(lesson, x, z) {
+            const fruit = document.createElement('div');
+            fruit.className = 'fruit';
+            fruit.style.left = x + 'px';
+            fruit.style.top = z + 'px';
+            fruit.style.backgroundColor = lesson.color;
+            fruit.style.transform = `translateZ(30px)`;
+            fruit.style.boxShadow = `0 10px 20px ${lesson.color}66`;
+            
+            // Paper cutout look
+            fruit.style.clipPath = 'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0 38%)';
+            
+            world.appendChild(fruit);
+            return fruit;
+        }
+
+        function spawnSequence() {
+            const lesson = data.lessons[currentIdx];
+            
+            // Clear old fruit
+            const oldFruits = document.querySelectorAll('.fruit');
+            oldFruits.forEach(f => f.remove);
+
+            // Spawn new fruit
+            const x = Math.random() * 800 - 400;
+            const z = Math.random() * 800 - 400;
+            createFruit(lesson, 1000 + x, 1000 + z);
+
+            // Update HUD
+            wisdomText.innerText = `"${lesson.wisdom}"`;
+            lessonText.innerText = lesson.lesson;
+            statSync.innerText = `SYNC: ${Math.floor(Math.random() * 10 + 95)}%`;
+            statId.innerText = `OBJECT: ${lesson.fruit}`;
+
+            currentIdx = (currentIdx + 1) % data.lessons.length;
+        }
+
+        // Initial trigger
+        setTimeout(spawnSequence, 1000);
+        setInterval(spawnSequence, 8000);
+
+    </script>
 </body>
 </html>
