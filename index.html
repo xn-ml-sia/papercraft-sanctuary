@@ -1,281 +1,183 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Paper Sanctuary | Refined</title>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-    <script src="https://cdn.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
-    <style>
-        :root {
-            --bg: #0a0a0c;
-            --accent: #ffd700;
-            --hud-color: rgba(0, 255, 136, 0.6);
-        }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); overflow: hidden; font-family: 'Space Mono', monospace; }
-        canvas { display: block; }
-        .lens-overlay {
-            position: absolute; inset: 0; pointer-events: none; z-index: 10;
-            background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.5) 100%);
-        }
-        .hud {
-            position: absolute; inset: 40px; pointer-events: none; z-index: 100;
-            display: flex; flex-direction: column; justify-content: space-between;
-            border: 1px solid rgba(0, 255, 136, 0.1); padding: 20px;
-        }
-        .hud-top { display: flex; justify-content: space-between; color: var(--hud-color); font-size: 0.7rem; letter-spacing: 2px; }
-        .hud-bottom { text-align: center; max-width: 500px; margin: 0 auto; }
-        .wisdom-box {
-            background: rgba(0,0,0,0.7); padding: 20px; border-top: 2px solid var(--hud-color);
-            backdrop-filter: blur(10px); animation: fadeIn 2s ease;
-        }
-        .wisdom-text { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-style: italic; color: #fff; display: block; margin-bottom: 10px; }
-        .lesson-text { font-size: 0.75rem; color: #aaa; text-transform: uppercase; letter-spacing: 2px; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Paper Sanctuary | Refined</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root { --bg:#0a0a0c; --hud:rgba(0,255,136,.65); }
+  html,body{margin:0;padding:0;width:100%;height:100%;background:var(--bg);overflow:hidden;font-family:'Space Mono',monospace;}
+  canvas{display:block;}
+  .lens{position:fixed;inset:0;z-index:10;pointer-events:none;background:radial-gradient(circle at 50% 45%, transparent 42%, rgba(0,0,0,.72) 100%);}
+  .hud{position:fixed;inset:34px;z-index:20;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(0,255,136,.12);padding:18px 22px;}
+  .row{display:flex;justify-content:space-between;color:var(--hud);font-size:11px;letter-spacing:.18em;text-transform:uppercase;}
+  .bottom{display:flex;justify-content:center;}
+  .wisdom{max-width:560px;text-align:center;background:rgba(0,0,0,.66);border-top:2px solid var(--hud);padding:18px 26px;backdrop-filter:blur(8px);}
+  .wisdom p{font-family:'Playfair Display',serif;font-style:italic;font-size:1.25rem;color:#f2f2f2;margin:0 0 10px 0;line-height:1.45;}
+  .wisdom small{color:#9a9a9a;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;}
+</style>
 </head>
 <body>
-    <div class  ="lens-overlay"></div>
-    <div class="hud">
-        <div class="hud-top">
-            <div id="stat-sync">SYNC: 100%</div>
-            <div id="stat-id">SYSTEM: ACTIVE</div>
-        </div>
-        <div class="hud-bottom">
-            <div class="wisdom-box">
-                <span class="wisdom-text" id="wisdom-text">Initializing...</span>
-                <span class="lesson-text" id="lesson-text">Preparing the void</span>
-            </div>
-        </div>
-    </div>
-    <script type="x-shader/x-fragment" id="paperFragmentShader">
-        varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        uniform vec3 uBaseColor;
-        uniform float uFiberDensity;
-        uniform float uPulpRoughness;
-        uniform float uEdgeLightIntensity;
-        uniform float uEdgeThickness;
+<div class="lens"></div>
+<div class="hud">
+  <div class="row"><span id="hud-obj">OBJECT: EMBER BERRY</span><span id="hud-sync">SYNC: 98%</span></div>
+  <div class="bottom"><div class="wisdom"><p id="wisdom">Loading the walk…</p><small id="lesson">STEPPING IN</small></div></div>
+</div>
+<script>
+(function(){
+  var lessons = [
+    {t:'Ember Berry', w:'The spark does not burn the hand that understands its purpose.', l:'Passion requires containment to become light.', c:'#ff5a1f'},
+    {t:'Void Grape', w:'Emptiness is not absence; it is the capacity to be filled.', l:'Silence is the foundation of all sound.', c:'#5b5076'},
+    {t:'Echo Pear', w:'The world is the reverberation of your own stride.', l:'Action is a conversation with the universe.', c:'#d9b98a'},
+    {t:'Anchor Apple', w:'Attachment is the weight that prevents the dance.', l:'Release the heavy to embrace the light.', c:'#8b1a1a'},
+    {t:'Prism Plum', w:'Truth is the spectrum, not the single beam.', l:'Complexity is simplicity seen from many angles.', c:'#8f6fd8'},
+    {t:'River Grape', w:'To resist the flow is to tire; to join it is to arrive.', l:'Effort is a choice; grace is a state.', c:'#2e8b57'},
+    {t:'Mountain Melon', w:'The summit is found in the step, not the view.', l:'Presence is the only true progress.', c:'#8fbc8f'},
+    {t:'Shadow Seed', w:'The shadow is the proof that light has arrived.', l:'Embrace the dark to understand the bright.', c:'#3a4a4a'},
+    {t:'Mirror Mint', w:'The landscape you see is the landscape you are.', l:'The observer and the observed are one.', c:'#28c4c4'},
+    {t:'Infinite Fig', w:'The leaf knows the forest, and the forest knows the leaf.', l:'Separation is the ultimate illusion.', c:'#ff69b4'}
+  ];
 
-        float hash21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-        float noise2(vec2 p) {
-            vec2 i = floor(p); vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
-            return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
-                       mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);
-        }
-        void main() {
-            vec3 N = normalize(vNormal);
-            vec3 V = normalize(vViewDir);
-            vec3 L = normalize(vec3(0.5, 1.0, 0.5));
-            float pulp = mix(noise2(vUv * 500.0), noise2(vUv * 120.0), uPulpRoughness);
-            float fibers = smoothstep(0.4, 0.6, noise2(vUv * 500.0 + noise2(vUv * 10.0) * 10.0) * uFiberDensity);
-            vec3 color = uBaseColor + (pulp * 0.05) - (fibers * 0.03);
-            float diff = max(dot(N, L), 0.0) * (1.0 - pulp * 0.2);
-            color *= diff;
-            float edge = 1.0 - max(dot(N, V), 0.0);
-            color += smoothstep(1.0 - uEdgeThickness, 1.0, edge) * uEdgeLightIntensity * uBaseColor;
-            color += pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.15 * fibers;
-            gl_FragColor = vec4(color, 1.0);
-        }
-    </script>
-    <script type="x-shader/vertex" id="paperVertexShader">
-        varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-            vUv = uv;
-            vNormal = normalize(normalMatrix * normal);
-            vViewDir = normalize(cameraPosition - position);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-    </script>
-    <script type="x-shader/fragment" id="bokehFragmentShader">
-        uniform sampler2D tDiffuse;
-        uniform sampler2D tDepth;
-        uniform vec2 uResolution;
-        uniform float uFocusDistance;
-        uniform float uFocusRange;
-        uniform float uBokehSize;
-        varying vec2 vUv;
-        void main() {
-            float depth = texture2D(tDepth, vUv).r;
-            float blurFactor = clamp(abs(depth - uFocusDistance) / uFocusRange, 0.0, 1.0);
-            if (blurFactor < 0.01) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
-            vec3 acc = vec3(0.0);
-            float w = 0.0;
-            for (int i = 0; i < 16; i++) {
-                float a = float(i) * (6.283 / 16.0);
-                float d = sqrt(float(i)/16.0);
-                vec2 off = vec2(cos(a), sin(a)) * d * uBokehSize * blurFactor;
-                vec2 uv = vUv + off / uResolution;
-                float sD = texture2D(tDepth, uv).r;
-                float sw = (abs(sD - uFocusDistance) > uFocusRange * 1.5) ? 0.1 : 1.0;
-                acc += texture2D(tDiffuse, uv).rgb * sw;
-                w += sw;
-            }
-            gl_FragColor = vec4(acc / w, 1.0);
-        }
-    </script>
-    <script src="lib/paperkit-3d.js"></script>
-    <script>
-        const data = {
-            "lessons": [
-                {"title": "Ember Berry", "wisdom": "The spark does not burn the hand that understands its purpose.", "lesson": "Passion requires containment to become light.", "color": "#ff4500"},
-                {"title": "Void Grape", "wisdom": "Emptiness is not absence; it is the capacity to be filled.", "lesson": "Silence is the foundation of all sound.", "color": "#483d8b"},
-                {"title": "Echo Pear", "wisdom": "The world is the reverberation of your own stride.", "lesson": "Action is a conversation with the universe.", "color": "#deb887"},
-                {"title": "Anchor Apple", "wisdom": "Attachment is the weight that prevents the dance.", "lesson": "Release the heavy to embrace the light.", "color": "#8b0000"},
-                {"title": "Prism Plum", "wisdom": "Truth is the spectrum, not the single beam.", "lesson": "Complexity is just simplicity viewed from multiple angles.", "color": "#9370db"},
-                {"title": "River Grape", "wisdom": "To resist the flow is to tire; to join it is to arrive.", "lesson": "Effort is a choice; grace is a state of being.", "color": "#2e8b57"},
-                {"title": "Mountain Melon", "wisdom": "The summit is found in the step, not the view.", "lesson": "Presence is the only true progress.", "color": "#8fbc8f"},
-                {"title": "Shadow Seed", "wisdom": "The shadow is the proof that light has arrived.", "lesson": "Embrace the dark to understand the bright.", "color": "#2f4f4f"},
-                {"title": "Mirror Mint", "wisdom": "The landscape you see is the landscape you are.", "lesson": "The observer and the observed are one.", "color": "#00ced1"},
-                {"title": "Infinite Fig", "wisdom": "The leaf knows the forest, and the forest knows the leaf.", "lesson": "Separation is the ultimate illusion.", "color": "#ff69b4"}
-            ]
-        };
+  var scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x0a0a0c, 18, 55);
+  var camera = new THREE.PerspectiveCamera(46, window.innerWidth/window.innerHeight, 0.1, 200);
+  camera.position.set(0, 5.2, 12);
 
-        let scene, camera, renderer, composer, bloomPass, paperMaterial;
-        let currentIdx = 0;
+  var renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.body.appendChild(renderer.domElement);
 
-        function init() {
-            scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 10, 15);
-            camera.lookAt(0,0,0);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  var key = new THREE.DirectionalLight(0xfff2dd, 1.05);
+  key.position.set(6, 12, 5);
+  scene.add(key);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(window.devicePixelRatio);
-            document.body.appendChild(renderer.doms); // Logic error correction needed here
+  // Paper material: pulp + fibers + rim light (adapted from glsl-studies)
+  var paperMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uBaseColor: { value: new THREE.Color(0xe9e4d8) },
+      uLightDir:  { value: new THREE.Vector3(0.45, 1.0, 0.35).normalize() }
+    },
+    vertexShader: [
+      'varying vec2 vUv; varying vec3 vN; varying vec3 vV;',
+      'void main(){',
+      ' vUv = uv;',
+      ' vN = normalize(normalMatrix * normal);',
+      ' vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      ' vV = normalize(-mv.xyz);',
+      ' gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec2 vUv; varying vec3 vN; varying vec3 vV;',
+      'uniform vec3 uBaseColor; uniform vec3 uLightDir;',
+      'float hash21(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }',
+      'float noise2(vec2 p){',
+      ' vec2 i = floor(p); vec2 f = fract(p);',
+      ' vec2 u = f*f*(3.0-2.0*f);',
+      ' return mix(mix(hash21(i), hash21(i+vec2(1.0,0.0)), u.x),',
+      '            mix(hash21(i+vec2(0.0,1.0)), hash21(i+vec2(1.0,1.0)), u.x), u.y);',
+      '}',
+      'void main(){',
+      ' vec3 N = normalize(vN);',
+      ' float pulp = noise2(vUv*140.0)*0.6 + noise2(vUv*520.0)*0.4;',
+      ' float fiber = smoothstep(0.45, 0.62, noise2(vUv*320.0 + noise2(vUv*24.0)*6.0));',
+      ' vec3 base = uBaseColor + pulp*0.055 - fiber*0.035;',
+      ' float diff = max(dot(N, uLightDir), 0.0);',
+      ' diff = diff*(1.0 - pulp*0.25) + 0.12;',
+      ' vec3 col = base * diff;',
+      ' float rim = pow(1.0 - max(dot(N, normalize(vV)), 0.0), 3.5);',
+      ' col += rim * (0.35 + fiber*0.5);',
+      ' gl_FragColor = vec4(col, 1.0);',
+      '}'
+    ].join('\n')
+  });
 
-            // Fixed DOM injection for renderer
-            document.body.appendChild(renderer.domElement);
+  // Ground (the Tai)
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), paperMat);
+  ground.rotation.x = -Math.PI/2;
+  scene.add(ground);
 
-            // Lighting
-            const ambient = new THREE.AmbientLight(0xffffff, 0.4);
-            scene.add(ambient);
-            const direct = new THREE.DirectionalLight(0xffffff, 0.8);
-            direct.position.set(5, 10, 5);
-            scene.add(direct);
+  // Scattered stone slabs (the Stone)
+  var slabGeo = new THREE.BoxGeometry(1.6, 0.42, 1.6);
+  for (var i = 0; i < 26; i++) {
+    var slab = new THREE.Mesh(slabGeo, paperMat);
+    slab.position.set((Math.random()-0.5)*54, 0.21, (Math.random()-0.5)*54);
+    slab.rotation.y = Math.random()*Math.PI;
+    var s = 0.6 + Math.random()*1.15;
+    slab.scale.set(s, s, s);
+    scene.add(slab);
+  }
 
-            // Paper Material
-            paperMaterial = new THREE.ShaderMaterial({
-                uniforms: {
-                    uBaseColor: { value: new THREE.Color(0xeeeeee) },
-                    uFiberDensity: { value: 1.5 },
-                    uPulpRoughness: { value: 0.2 },
-                    uEdgeLightIntensity: { value: 0.8 },
-                    uEdgeThickness: { value: 0.05 }
-                },
-                vertexShader: document.getElementById('paperVertexShader').textContent,
-                fragmentShader: document.getElementById('paperFragmentShader').textContent
-            });
+  // The paper hound (folded form: body + head + ears)
+  var hound = new THREE.Group();
+  var houndMat = new THREE.MeshStandardMaterial({color:0x6b4a2b, roughness:0.9, flatShading:true});
+  var body = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.4, 5), houndMat);
+  body.rotation.z = Math.PI/2;
+  body.position.y = 1.0;
+  hound.add(body);
+  var head = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.3, 4), houndMat);
+  head.rotation.z = -Math.PI/2.6;
+  head.position.set(1.5, 1.35, 0);
+  hound.add(head);
+  var earGeo = new THREE.ConeGeometry(0.18, 0.55, 3);
+  var earL = new THREE.Mesh(earGeo, houndMat); earL.position.set(1.35, 1.95, 0.28); hound.add(earL);
+  var earR = new THREE.Mesh(earGeo, houndMat); earR.position.set(1.35, 1.95, -0.28); hound.add(earR);
+  hound.position.set(0, 0, 6);
+  scene.add(hound);
 
-            // World creation
-            createWorld();
-            
-            // Post Processing
-            composer = new THREE.EffectComposer(renderer);
-            const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-                depthTexture: new THREE.DepthTexture(),
-                format: THREE.RGBAFormat
-            });
-            composer.renderTarget = renderTarget;
+  // The encounter fruit (the Flower)
+  var fruit = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.72, 0),
+    new THREE.MeshStandardMaterial({color:0xff5a1f, roughness:0.55, flatShading:true, emissive:0x301000})
+  );
+  fruit.position.set(0, 1.6, -2);
+  scene.add(fruit);
 
-            const scenePass = new THREE.ShaderPass(THREE.SceneDiffuse); // Using standard pass for base
-            composer.addPass(scenePass);
+  var idx = 0;
+  var hudObj = document.getElementById('hud-obj');
+  var hudSync = document.getElementById('hud-sync');
+  var wisdomEl = document.getElementById('wisdom');
+  var lessonEl = document.getElementById('lesson');
 
-            // Bokeh/Tilt-Shift Pass
-            const bokehShader = new THREE.ShaderMaterial({
-                uniforms: {
-                    tDiffuse: { value: renderTarget.texture },
-                    tDepth: { value: renderTarget.depthTexture },
-                    uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
-                    uFocusDistance: { value: 15.0 },
-                    uFocusRange: { value: 5.0 },
-                    uBokehSize: { value: 20.0 }
-                },
-                vertexShader: `
-                    varying vec2 vUv;
-                    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-                `,
-                fragmentShader: document.getElementById('bokehFragmentShader').textContent
-            });
-            const bokehPass = new THREE.ShaderPass(bokehShader);
-            composer.addPass(bokehPass);
+  function setLesson(i){
+    var L = lessons[i];
+    fruit.material.color.set(L.c);
+    fruit.material.emissive.set(L.c).multiplyScalar(0.18);
+    hudObj.textContent = 'OBJECT: ' + L.t.toUpperCase();
+    hudSync.textContent = 'SYNC: ' + (95 + Math.floor(Math.random()*5)) + '%';
+    wisdomEl.textContent = '“' + L.w + '”';
+    lessonEl.textContent = L.l;
+  }
+  setLesson(0);
+  setInterval(function(){ idx = (idx+1) % lessons.length; setLesson(idx); }, 8000);
 
-            spawnFruit();
-            animate();
-        }
+  var clock = new THREE.Clock();
+  function tick(){
+    requestAnimationFrame(tick);
+    var t = clock.getElapsedTime();
+    var px = Math.cos(t*0.32) * 3.4;
+    var pz = 6 + Math.sin(t*0.16) * 2.2;
+    hound.position.set(px, Math.abs(Math.sin(t*2.1)) * 0.18, pz);
+    hound.rotation.y = -Math.cos(t*0.32) * 0.5;
+    fruit.position.y = 1.7 + Math.sin(t*1.4)*0.35;
+    fruit.rotation.y += 0.012;
+    fruit.rotation.x += 0.006;
+    camera.position.set(px*0.55, 5.2 + Math.sin(t*0.5)*0.2, pz + 12);
+    camera.lookAt(px*0.4, 1.2, pz - 4);
+    renderer.render(scene, camera);
+  }
+  tick();
 
-        function createWorld() {
-            const floor = new THREE.Mesh(
-                new THREE.PlaneGeometry(100, 100),
-                paperMaterial
-            );
-            floor.rotation.x = -Math.PI / 2;
-            scene.add(floor);
-
-            // Add clutter (Stone elements)
-            for(let i=0; i<15; i++) {
-                const stone = new THREE.Mesh(
-                    new THREE.BoxGeometry(2, 1, 2),
-                    paperMaterial
-                );
-                stone.position.set(Math.random()*40-20, 0.5, Math.random()*40-20);
-                stone.rotation.y = Math.random() * Math.PI;
-                scene.add(stone);
-            }
-        }
-
-        let fruitMesh;
-        function spawnFruit() {
-            if(fruitMesh) scene.remove(fruitMesh);
-
-            const lesson = data.lessons[currentIdx];
-            const geometry = new THREE.IcosahedronGeometry(1, 0);
-            const material = new THREE.MeshPhongMaterial({ 
-                color: lesson.color, 
-                flatShading: true,
-                shininess: 0
-            });
-            
-            fruitMesh = new THREE.Mesh(geometry, material);
-            fruitMesh.position.set(Math.random()*10-5, 2, Math.random()*10-5);
-            scene.add(fruitMesh);
-
-            // Update HUD
-            document.getElementById('wisdom-text').innerText = `"${lesson.wisdom}"`;
-            document.getElementById('lesson-text').innerText = lesson.lesson;
-            document.getElementById('stat-id').innerText = `OBJECT: ${lesson.title}`;
-            document.getElementById('stat-sync').innerText = `SYNC: ${Math.floor(Math.random()*5 + 95)}%`;
-
-            currentIdx = (currentIdx + 1) % data.lessons.length;
-        }
-
-        function animate() {
-            requestAnimationFrame(animate);
-            const time = Date.now() * 0.001;
-            
-            if(fruitMesh) {
-                fruitMesh.position.y = 2 + Math.sin(time) * 0.5;
-                fruitMesh.rotation.y += 0.01;
-            }
-            
-            composer.render();
-        }
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            composer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        init();
-    </script>
+  window.addEventListener('resize', function(){
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+</script>
 </body>
 </html>
