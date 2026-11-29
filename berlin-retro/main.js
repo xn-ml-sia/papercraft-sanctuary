@@ -1,5 +1,6 @@
 // RELAY WARD · BERLIN OST — a working Spree-side freight harbour, 1989, retrofitted with new optics.
 import * as THREE from 'three';
+import { at, nearest, ROUTE_LENGTH } from './scripts/berlin-route.mjs';
 
 /* ─────────────────────────── renderer / scene ─────────────────────────── */
 const canvas = document.getElementById('scene');
@@ -30,8 +31,6 @@ const fill = new THREE.DirectionalLight('#3a4664', 0.6); fill.position.set(20, 1
 const rim = new THREE.DirectionalLight('#6a7694', 0.75); rim.position.set(4, 26, 38); scene.add(rim);
 
 // sodium lamps: real point lights where fixtures are + fake reflection streaks on the wet asphalt
-const lampXs = [-6.4, 6.4];
-const lampZs = [4, -18, -40, -62];
 const streakTex = (() => {
   const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
@@ -51,8 +50,8 @@ function addLamp(x, z) {
   const streak = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 7.5), new THREE.MeshBasicMaterial({ map: streakTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 }));
   streak.rotation.x = -Math.PI / 2; streak.position.set(x - Math.sign(x) * 1.05, 0.02, z + 1.2); scene.add(streak);
 }
-lampXs.forEach((x, i) => lampZs.forEach((z, j) => { if ((i + j) % 2 === 0) addLamp(x, z); }));
-addLamp(-6.4, -76); addLamp(6.4, -88);
+const lampStations = [[0.092, -6.4], [0.27, 6.4], [0.45, -6.4], [0.58, 6.4], [0.71, -6.4], [0.80, 6.4], [0.86, -6.4], [0.93, 6.4]];
+for (const [u, lat] of lampStations) { const p = at(u, lat); addLamp(p.x, p.z); }
 
 /* ─────────────────────────── textures from canvases ─────────────────────────── */
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
@@ -98,8 +97,29 @@ const asphaltTex = canvasTex(256, 256, (g) => {
   let rnd = 13; const R = () => (rnd = (rnd * 48271) % 2147483647) / 2147483647;
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${78 + R() * 60},${78 + R() * 60},${92 + R() * 60},${0.5 + R() * 0.5})`; g.fillRect(R() * 256, R() * 256, 1 + R() * 2.4, 1 + R() * 2.4); }
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2;
+  // wheel tracks: polished bands left by tyres on the crown
+  g.globalAlpha = 0.5; g.fillStyle = '#33343c';
+  [-0.88, 0.88].forEach((off) => { const px = Math.round((0.5 + off / 13.5) * 256); g.fillRect(px - 4, 0, 8, 256); });
+  g.globalAlpha = 0.35; g.fillStyle = '#2a2b33';
+  [-1.76, 1.76].forEach((off) => { const px = Math.round((0.5 + off / 13.5) * 256); g.fillRect(px - 2, 0, 4, 256); });
+  // drain channels running to the gutters
+  g.globalAlpha = 1; g.fillStyle = '#1f2028'; g.fillRect(4, 0, 7, 256); g.fillRect(245, 0, 7, 256);
 });
 
+
+// Broad reflection source: a painted night sky (amber horizon → cold zenith) through PMREM.
+const skyEnvTex = canvasTex(64, 32, (g) => {
+  const gr = g.createLinearGradient(0, 0, 0, 32);
+  gr.addColorStop(0.0, '#232d44'); gr.addColorStop(0.40, '#241d18'); gr.addColorStop(0.50, '#3f2f1d'); gr.addColorStop(0.62, '#151310'); gr.addColorStop(1.0, '#04060a');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 32);
+});
+skyEnvTex.mapping = THREE.EquirectangularReflectionMapping;
+skyEnvTex.colorSpace = THREE.SRGBColorSpace;
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(skyEnvTex).texture;
+  pmrem.dispose();
+}
 /* ─────────────────────────── the ground: wet crowned road + gutters + curbs ─────────────────────────── */
 const roadGeo = new THREE.PlaneGeometry(13.5, 150, 12, 60);
 {
@@ -109,7 +129,7 @@ const roadGeo = new THREE.PlaneGeometry(13.5, 150, 12, 60);
   }
   roadGeo.computeVertexNormals();
 }
-const road = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: asphaltTex, color: '#c9c9c9', roughness: 0.26, metalness: 0.75 }));
+const road = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: asphaltTex, color: '#c9c9c9', roughness: 0.26, metalness: 0.75, envMapIntensity: 0.6 }));
 road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, -40); road.receiveShadow = true; scene.add(road);
 const hafenTex = textTex('HAFEN', { w: 512, h: 160, fg: 'rgba(240,225,180,.6)', bg: 'rgba(0,0,0,0)', font: 'bold 120px "Avenir Next Condensed", Arial', glow: 0 });
 const hafenPaint = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 2.4), new THREE.MeshStandardMaterial({ map: hafenTex, transparent: true, roughness: 0.5, metalness: 0.4, polygonOffset: true, polygonOffsetFactor: -1, opacity: 0.85 }));
@@ -122,7 +142,7 @@ for (const z of [16, 4, -8, -20, -32, -44, -56, -68, -80]) {
 }
 // gutters: dark channels at both edges; curbs: raised light-edged strips
 for (const side of [-1, 1]) {
-  const gutter = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 150), new THREE.MeshStandardMaterial({ color: '#262730', roughness: 0.18, metalness: 0.7 }));
+  const gutter = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 150), new THREE.MeshStandardMaterial({ color: '#262730', roughness: 0.18, metalness: 0.7, envMapIntensity: 0.9 }));
   gutter.rotation.x = -Math.PI / 2; gutter.position.set(side * 7.35, 0.012, -40); scene.add(gutter);
   const curb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 150), new THREE.MeshStandardMaterial({ color: '#565862', roughness: 0.55, metalness: 0.15 }));
   curb.position.set(side * 8.15, 0.12, -40); curb.receiveShadow = true; scene.add(curb);
@@ -206,7 +226,21 @@ imbiss.position.set(0, 2.35, 1.32); kiosk.add(imbiss);
 const menuTex = textTex('WURST · POMMES · KOLA', { w: 512, h: 64, fg: '#ffe6c0', bg: '#120e0a', font: '32px Arial', glow: 4 });
 const menu = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.42), new THREE.MeshStandardMaterial({ map: menuTex, emissive: '#ffe6c0', emissiveIntensity: 0.7, emissiveMap: menuTex }));
 menu.position.set(0, 1.35, 1.32); kiosk.add(menu);
+// interior: warm pane + two silhouette heads behind the counter
+const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.0), new THREE.MeshStandardMaterial({ color: '#3a2a12', emissive: '#ffcf8a', emissiveIntensity: 1.35 }));
+pane.position.set(0, 1.62, 1.28); kiosk.add(pane);
+for (const hx of [-0.55, 0.62]) {
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: '#14100c', roughness: 0.9 }));
+  head.position.set(hx, 1.32, 1.24); kiosk.add(head);
+  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.08), head.material);
+  shoulders.position.set(hx, 1.13, 1.24); kiosk.add(shoulders);
+}
 kiosk.position.set(-10.3, 0, -12); kiosk.rotation.y = 0.16; scene.add(kiosk);
+// one figure waiting at the counter, lit by the sign
+const figureMat = new THREE.MeshStandardMaterial({ color: '#181a20', roughness: 0.75 });
+const figBody = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 1.15, 8), figureMat); figBody.position.set(-8.6, 0.58, -11.15); figBody.castShadow = true; scene.add(figBody);
+const figHead = new THREE.Mesh(new THREE.SphereGeometry(0.135, 8, 6), figureMat); figHead.position.set(-8.6, 1.32, -11.15); scene.add(figHead);
+const figHalo = new THREE.PointLight('#ffb45a', 6, 3.5, 2); figHalo.position.set(-8.9, 2.3, -11.3); scene.add(figHalo);
 buildings.push({ minX: -12.1, maxX: -8.5, minZ: -13.5, maxZ: -10.6 });
 
 // RELAIS neon on the factory hall, teal
@@ -278,15 +312,29 @@ const crane2Mast = new THREE.Mesh(new THREE.BoxGeometry(1.3, 11, 1.3), craneMat)
 const crane2Jib = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.6, 0.6), craneMat); crane2Jib.position.set(-15.2, 10.8, -70); scene.add(crane2Jib);
 // Spree far bank: a low industrial silhouette strip + one navigation light
 const farbank = new THREE.Mesh(new THREE.BoxGeometry(120, 3.2, 6), farMat); farbank.position.set(0, 1.6, -121); scene.add(farbank);
+const flankMat = new THREE.MeshStandardMaterial({ color: '#161a23', roughness: 0.85, metalness: 0.1, fog: false });
+for (const [fx, fz, fw, fh, fd] of [[-30, -58, 18, 7, 10], [31, -64, 16, 9, 12], [-33, -80, 14, 10, 9], [28, -88, 20, 6, 11], [-26, -40, 12, 5, 8], [27, -46, 13, 6.5, 9]]) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), flankMat);
+  m.position.set(fx, fh / 2, fz); scene.add(m);
+}
 const navLight = new THREE.PointLight('#49e6c8', 10, 14, 2); navLight.position.set(28, 3.4, -119); scene.add(navLight);
 
 /* ─────────────────────────── the car: 1989 harbour sedan, amber LED roof bar ─────────────────────────── */
 const car = new THREE.Group();
-const bodyMat = new THREE.MeshStandardMaterial({ color: '#525f75', roughness: 0.28, metalness: 0.6 });
+const bodyMat = new THREE.MeshStandardMaterial({ color: '#525f75', roughness: 0.28, metalness: 0.6, envMapIntensity: 0.7 });
 const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 4.35), bodyMat); body.position.y = 0.62; body.castShadow = true; car.add(body);
 const nose = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.4, 0.7), bodyMat); nose.position.set(0, 0.5, -2.35); car.add(nose);
-const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.52, 2.15), new THREE.MeshStandardMaterial({ color: '#333d54', roughness: 0.15, metalness: 0.75 })); cabin.position.set(0, 1.12, 0.32); cabin.castShadow = true; car.add(cabin);
-const roofBar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.34), new THREE.MeshStandardMaterial({ color: '#241a08', emissive: '#ffb45a', emissiveIntensity: 2.4 })); roofBar.position.set(0, 1.45, 0.28); car.add(roofBar);
+const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.18, 0.6), bodyMat); trunk.position.set(0, 0.99, 1.95); trunk.castShadow = true; car.add(trunk);
+for (const sx of [-1, 1]) {
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 3.2), new THREE.MeshStandardMaterial({ color: '#151a22', roughness: 0.55, metalness: 0.4 }));
+  skirt.position.set(sx * 0.92, 0.31, 0); car.add(skirt);
+  const marker = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.3), new THREE.MeshStandardMaterial({ color: '#2a1a08', emissive: '#ffb45a', emissiveIntensity: 1.5 }));
+  marker.position.set(sx * 0.97, 0.66, 1.15); car.add(marker);
+}
+const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.09, 0.08), new THREE.MeshStandardMaterial({ color: '#6a7280', roughness: 0.25, metalness: 0.85 }));
+bumper.position.set(0, 0.33, 2.2); car.add(bumper);
+const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.52, 2.15), new THREE.MeshStandardMaterial({ color: '#333d54', roughness: 0.15, metalness: 0.75, envMapIntensity: 0.9 })); cabin.position.set(0, 1.12, 0.32); cabin.castShadow = true; car.add(cabin);
+const roofBar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.34), new THREE.MeshStandardMaterial({ color: '#241a08', emissive: '#ffb45a', emissiveIntensity: 2.4 })); roofBar.position.set(0, 1.415, 0.28); car.add(roofBar);
 const tail = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.06), new THREE.MeshStandardMaterial({ color: '#300a08', emissive: '#ff2a1a', emissiveIntensity: 2.2 })); tail.position.set(0, 0.72, 2.19); car.add(tail);
 const headMat = new THREE.MeshStandardMaterial({ color: '#e8e4d0', emissive: '#fff6d8', emissiveIntensity: 3.2 });
 for (const hx of [-0.62, 0.62]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.06), headMat); h.position.set(hx, 0.66, -2.71); car.add(h); }
@@ -511,6 +559,17 @@ function checkWaypoints() {
 }
 
 /* ─────────────────────────── start veil / loop ─────────────────────────── */
+const REF = new URLSearchParams(location.search).has('ref');
+if (REF) {
+  document.getElementById('start-veil').style.display = 'none';
+  Object.assign(state, { x: -1.15, z: -7.5, heading: 0.02, speed: 0, nitro: 0.6 });
+  car.position.set(state.x, 0, state.z);
+  car.rotation.y = state.heading;
+  camPos.set(2.6, 2.5, 0.6);
+  document.getElementById('dispatch-text').textContent = 'Fixed reference — station 0.18, cam 3, watch 06, sim 22:58.';
+  document.querySelector('.freq').textContent = 'RELAY WARD / FIXED VIEW';
+}
+
 document.getElementById('btn-start').addEventListener('click', () => {
   initAudio();
   const veil = document.getElementById('start-veil');
@@ -525,10 +584,10 @@ let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
-  stepCar(dt);
+  if (!REF) { stepCar(dt); }
   stepCamera(dt);
   // smoke drifts up from the stack
-  for (const sm of smokeSprites) {
+  if (!REF) for (const sm of smokeSprites) {
     sm.sp.position.y += sm.speed * dt;
     sm.sp.position.x += Math.sin(now * 0.0007 + sm.seed) * dt * 0.35;
     sm.sp.material.opacity = Math.max(0, 0.5 - (sm.sp.position.y - 9.5) * 0.055);
@@ -536,17 +595,19 @@ renderer.setAnimationLoop(() => {
     if (sm.sp.position.y > 18 || sm.sp.material.opacity <= 0.02) { sm.sp.position.set(13.5, 9.2, -10); sm.sp.scale.setScalar(1.4 + Math.random()); sm.sp.material.opacity = 0.5; }
   }
   // rain falls
+  if (REF) { /* frozen for the reference capture */ } else {
   const pos = rainGeo.attributes.position.array;
   for (let i = 0; i < pos.length; i += 6) {
     pos[i + 1] -= 14.5 * dt; pos[i + 4] -= 14.5 * dt;
     if (pos[i + 1] < 0) { const ny = 22 + Math.random() * 4; pos[i + 1] = ny; pos[i + 4] = ny - 1.35; }
   }
   rainGeo.attributes.position.needsUpdate = true;
+  }
   rain.position.set(camera.position.x, 0, camera.position.z);
   // beacon blink
   beacon.material.emissiveIntensity = 2.4 + Math.sin(now * 0.0052) * 2.1;
   // waypoints + HUD
-  checkWaypoints();
+  if (!REF) checkWaypoints();
   const kmh = Math.abs(state.speed) * 3.6;
   drawSpeedo(kmh); drawMinimap();
   gearEl.textContent = gearFor(kmh);
@@ -554,7 +615,7 @@ renderer.setAnimationLoop(() => {
   const dx = BERTH.x - state.x, dz = BERTH.z - state.z;
   if (!delivered) objDist.textContent = `${Math.max(0, Math.round(Math.hypot(dx, dz)))} m`;
   // engine audio follows speed
-  if (audio.ctx) {
+  if (audio.ctx && !REF) {
     const rpm = 62 + Math.abs(state.speed) * 6.2 + ((keys.KeyW || keys.ArrowUp) ? 8 : 0);
     audio.engine.o1.frequency.setTargetAtTime(rpm, audio.ctx.currentTime, 0.09);
     audio.engine.o2.frequency.setTargetAtTime(rpm * 1.026, audio.ctx.currentTime, 0.09);
