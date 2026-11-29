@@ -798,13 +798,12 @@ const buildTreeTex = (leaves) => { const c = document.createElement('canvas'); c
 const seasonTreeTex = leafPalettes.map((pal) => buildTreeTex(pal));
 const bareTreeGeo = new H.THREE.PlaneGeometry(1.5, 3.0); bareTreeGeo.translate(0, 1.5, 0);
 const bareTreeMat = new H.THREE.MeshStandardMaterial({ map: seasonTreeTex[0], alphaTest: 0.3, side: H.THREE.DoubleSide, roughness: 0.9 });
-const bareTrees = new H.THREE.InstancedMesh(bareTreeGeo, bareTreeMat, 120);
+const bareTrees = new H.THREE.InstancedMesh(bareTreeGeo, bareTreeMat, 92);
 let treeSeason = -1;   // swap the canopy print on season cues
 const tSpots = [];
 for (let i = 0; i < 34; i++) tSpots.push([-12.6 - (i % 5) * 2.9 + (rng100() - 0.5) * 1.3, 12 - Math.floor(i / 5) * 6.9 + (rng100() - 0.5) * 2.1, rng100() * Math.PI, 0.75 + rng100() * 0.55]);
-for (let i = 0; i < 34; i++) tSpots.push([12.4 + (i % 5) * 2.9 + (rng100() - 0.5) * 1.3, 15 - Math.floor(i / 5) * 6.8 + (rng100() - 0.5) * 2.1, rng100() * Math.PI, 0.75 + rng100() * 0.55]);
-for (let i = 0; i < 26; i++) tSpots.push([-25 + i * 2.1 + (rng100() - 0.5) * 1.5, -30 - (i % 4) * 2.4 + (rng100() - 0.5) * 1.2, rng100() * Math.PI, 0.85 + rng100() * 0.7]);
-for (let i = 0; i < 26; i++) tSpots.push([-8 + i * 1.75 + (rng100() - 0.5) * 1.1, -36 - (i % 3) * 2.0 + (rng100() - 0.5) * 1.1, rng100() * Math.PI, 0.9 + rng100() * 0.65]);
+for (let i = 0; i < 26; i++) tSpots.push([-25 + i * 2.1 + (rng100() - 0.5) * 1.5, -33 - (i % 4) * 2.4 + (rng100() - 0.5) * 1.2, rng100() * Math.PI, 0.85 + rng100() * 0.7]);
+for (let i = 0; i < 26; i++) tSpots.push([-8 + i * 1.75 + (rng100() - 0.5) * 1.1, -38.5 - (i % 3) * 2.0 + (rng100() - 0.5) * 1.1, rng100() * Math.PI, 0.9 + rng100() * 0.65]);
 scatter(bareTrees, tSpots);
 // far forest — 1,600 trees pressed against the horizon behind the roofs
 const farTreeMat = new H.THREE.MeshStandardMaterial({ map: seasonTreeTex[0], alphaTest: 0.3, side: H.THREE.DoubleSide, roughness: 1.0, color: new H.THREE.Color(0.4, 0.38, 0.38) });
@@ -813,7 +812,7 @@ const fSpots = [];
 const frng = P2.rng(883);
 for (let i = 0; i < 520; i++) fSpots.push([-52 + frng() * 104, -44 - frng() * 14, frng() * Math.PI, 0.68 + frng() * 0.85]);
 for (let i = 0; i < 340; i++) fSpots.push([-34 - frng() * 17, -12 - frng() * 38, frng() * Math.PI, 0.78 + frng() * 0.9]);
-for (let i = 0; i < 340; i++) fSpots.push([34 + frng() * 17, -12 - frng() * 38, frng() * Math.PI, 0.78 + frng() * 0.9]);
+for (let i = 0; i < 340; i++) fSpots.push([34 + frng() * 17, -20 - frng() * 30, frng() * Math.PI, 0.78 + frng() * 0.9]);
 for (let i = 0; i < 400; i++) fSpots.push([-58 + frng() * 116, -100 - frng() * 16, frng() * Math.PI, 0.72 + frng() * 0.85]);
 scatter(farTrees, fSpots);
 // the morning crowd: torn-silhouette pedestrians on the plaza and the approach
@@ -1098,6 +1097,77 @@ const makeSemaphore = (sx, sz) => {
 };
 const semaphores = [makeSemaphore(9.3, -14.6), makeSemaphore(36.4, -14.6), makeSemaphore(55.6, -14.6)];
 
+// ============ the spring wave, amplified ~10x: the line wakes block by block as she rides ═══════════════════
+// (a) kerb lamps: instanced dark poles down both kerbs; head cards pop warm as the headlight reaches them
+const kerbPoles = new H.THREE.InstancedMesh(new H.THREE.CylinderGeometry(0.05, 0.068, 2.5, 6), new H.THREE.MeshStandardMaterial({ color: '#2a2723', roughness: 0.6 }), 13);
+{
+  const d = new H.THREE.Object3D();
+  for (let i = 0; i < 13; i++) { const x = 5.5 + i * 4.6, side = i % 2 === 0 ? 1 : -1; d.position.set(x, 1.25, -17 + side * (side > 0 ? 1.7 : 2.5)); d.rotation.set(0, 0, 0); d.scale.setScalar(1); d.updateMatrix(); kerbPoles.setMatrixAt(i, d.matrix); }
+  H.scene.add(kerbPoles);
+}
+const kerbHeadPaint = (P) => { P.gradient('#1d1a16', '#12100d', 0.5); P.draw((gg) => { gg.fillStyle = '#ffb45a'; gg.globalAlpha = 0.92; gg.fillRect(P.box.x0 + P.box.w * 0.16, P.box.y0 + P.box.h * 0.28, P.box.w * 0.68, P.box.h * 0.42); gg.globalAlpha = 1; }); };
+for (let i = 0; i < 13; i++) { const x = 5.5 + i * 4.6, side = i % 2 === 0 ? 1 : -1;
+  const head = makeCard([[-0.16, 0], [0.16, 0], [0.11, 0.3], [-0.11, 0.3]], { paint: kerbHeadPaint, seed: 911 + i, folds: [], paper: H.paper });
+  head.position.set(x, 2.28, -17 + side * (side > 0 ? 1.7 : 2.5)); H.scene.add(head); spring(head, x); }
+// (b) cold window sprinkle wakes up on the far skyline as she passes — 30 riding lights
+const skylineWinGeo = new H.THREE.PlaneGeometry(0.17, 0.22);
+const skylineWinMats = ['#ffd9a0', '#f2c23a', '#e8e4d8'].map((c) => new H.THREE.MeshBasicMaterial({ color: c }));
+{ const wr = P2.rng(1201);
+  for (let i = 0; i < 30; i++) { const s3 = skyline[Math.floor(wr() * skyline.length)]; const wx = s3.x + (wr() - 0.5) * 7.2, wy = 0.7 + wr() * 2.3;
+    const m = new H.THREE.Mesh(skylineWinGeo, skylineWinMats[i % 3]); m.position.set(wx, wy, s3.z + 0.3); m.rotation.y = s3.yaw; H.scene.add(m); spring(m, wx); } }
+// (c) pier-face posters under the deck — 16 torn paper bills flip on the piers as she passes
+const posterLines = [['FRÜHSTÜCK', '2,80'], ['OST-POT', 'GEH ZUGA'], ['SPREEWERK', 'SEIT 1904'], ['KONSUM OST', 'TÄGLICH'], ['OSTBAHNHOF', 'AB 4:55'], ['OSTKREUZ', 'S-BAHN']];
+const posterMats = posterLines.map((L) => new H.THREE.MeshBasicMaterial({ map: printCardTex(L) }));
+const pierPosterGeo = new H.THREE.PlaneGeometry(0.72, 0.5);
+for (let i = 0; i < 16; i++) { const px = 65 - i * 4.35; if (px < 1) break;
+  const m = new H.THREE.Mesh(pierPosterGeo, posterMats[i % posterMats.length]); m.position.set(px, 1.18, -15.95); H.scene.add(m); spring(m, px); }
+// (d) lineside speed boards — Venetian-flip plates on mini posts, rotating flat with a paper wobble as she passes
+const flipBoards = [];
+const boardPaint = (P) => { P.gradient('#f2ede2', '#c9c2b0', 0.4); P.draw((gg) => { gg.fillStyle = '#1c1a16'; gg.font = `900 ${Math.floor(P.box.h * 0.6)}px 'Arial Black',Arial,sans-serif`; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(P.box.txt, P.box.x0 + P.box.w / 2, P.box.y0 + P.box.h / 2); }); };
+const boardPostMat = new H.THREE.MeshStandardMaterial({ color: '#3a342c', roughness: 0.6 });
+const boardNums = ['5', '10', '15', '20', '25', '30', '15', '10'];
+for (let i = 0; i < 8; i++) { const x = 9 + i * 7.4, side = i % 2 === 0 ? 1 : -1, z = -17 + side * (side > 0 ? -1 : 3.4);
+  const post = new H.THREE.Mesh(new H.THREE.BoxGeometry(0.07, 1.5, 0.07), boardPostMat); post.position.set(x, 0.75, z); H.scene.add(post);
+  const m = new H.THREE.Mesh(new H.THREE.PlaneGeometry(0.34, 0.44), new H.THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 168; const gg = c.getContext('2d'); gg.fillStyle = '#f2ede2'; gg.fillRect(0, 0, 128, 168); gg.strokeStyle = '#1c1a16'; gg.lineWidth = 7; gg.strokeRect(5, 5, 118, 158); gg.fillStyle = '#1c1a16'; gg.font = "900 96px 'Arial Black',Arial,sans-serif"; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(boardNums[i], 64, 90); const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; })(), side: H.THREE.DoubleSide }));
+  m.position.set(x, 1.62, z); m.rotation.x = Math.PI / 2; m.visible = false; H.scene.add(m); flipBoards.push({ m, x }); }
+// (e) red aviation beacons on the high roofs — they burn on as the headlight sweeps under them
+const beacons = [];
+const beaconMat = new H.THREE.MeshBasicMaterial({ color: '#ff3322' });
+const beaconGlowMat = new H.THREE.MeshBasicMaterial({ color: '#ff5533', transparent: true, opacity: 0.5, blending: H.THREE.AdditiveBlending, depthWrite: false });
+for (const [bx, by, bz] of [[24, 8.35, -30.2], [28.5, 6.6, -29.9], [58, 6.95, -30.2], [74, 6.15, -33.4]]) {
+  const dot = new H.THREE.Mesh(new H.THREE.SphereGeometry(0.075, 6, 5), beaconMat); dot.position.set(bx, by, bz); dot.visible = false; H.scene.add(dot);
+  const halo = new H.THREE.Mesh(new H.THREE.PlaneGeometry(0.55, 0.55), beaconGlowMat); halo.position.set(bx, by, bz + 0.12); halo.visible = false; H.scene.add(halo);
+  beacons.push({ dot, halo, x: bx }); }
+// (f) lineside relay cabinets: dark boxes whose LEDs flip amber -> green on pass
+const relayLEDs = [];
+const relayBoxMat = new H.THREE.MeshStandardMaterial({ color: '#2e2b25', roughness: 0.55, metalness: 0.25 });
+for (const [cx, cz] of [[12.6, -18.8], [26.8, -18.9], [43.2, -18.8], [58.4, -18.9], [35.2, -13.8], [50.6, -13.8]]) {
+  const bx = new H.THREE.Mesh(new H.THREE.BoxGeometry(0.4, 0.62, 0.28), relayBoxMat); bx.position.set(cx, 0.31, cz); H.scene.add(bx);
+  const led = new H.THREE.Mesh(new H.THREE.PlaneGeometry(0.065, 0.065), new H.THREE.MeshBasicMaterial({ color: '#ffb43a' }));
+  led.position.set(cx, 0.47, cz + (cz < -15 ? 0.145 : -0.145)); H.scene.add(led);
+  relayLEDs.push({ led, x: cx, on: false }); }
+// (g) the silos' aircraft lights: three red pinpricks burn on at the departure frame
+const siloLights = [];
+for (const [sx, sy, sz] of [[74, 3.75, -14.5], [77.2, 4.55, -13.2], [80.4, 3.25, -14]]) {
+  const m = new H.THREE.Mesh(new H.THREE.SphereGeometry(0.055, 6, 5), new H.THREE.MeshBasicMaterial({ color: '#ff3322' }));
+  m.position.set(sx, sy, sz); m.visible = false; H.scene.add(m); siloLights.push({ m, x: sx }); }
+// (h) the halt lights up as she brakes in — six arc lanterns cascade down the stop in sequence
+const lanternPosts = new H.THREE.InstancedMesh(new H.THREE.CylinderGeometry(0.045, 0.055, 2.35, 6), new H.THREE.MeshStandardMaterial({ color: '#241f1a', roughness: 0.55 }), 6);
+{ const d = new H.THREE.Object3D();
+  const pts = [[2.2, -6.2], [6.8, -6.4], [-1.4, -13.9], [8.3, -16.9], [1.8, -1.2], [5.9, 3.1]];
+  for (let i = 0; i < 6; i++) { d.position.set(pts[i][0], 1.18, pts[i][1]); d.rotation.set(0, 0, 0); d.updateMatrix(); lanternPosts.setMatrixAt(i, d.matrix); }
+  H.scene.add(lanternPosts); }
+const lanternHeadPaint = (P) => { P.gradient('#181410', '#0d0b08', 0.5); P.draw((gg) => { gg.fillStyle = '#ffd9a0'; gg.globalAlpha = 0.95; gg.beginPath(); gg.arc(P.box.x0 + P.box.w / 2, P.box.y0 + P.box.h * 0.45, P.box.h * 0.28, 0, 7); gg.fill(); gg.globalAlpha = 1; }); };
+const haltLanternPts = [[2.2, -6.2], [6.8, -6.4], [-1.4, -13.9], [8.3, -16.9], [1.8, -1.2], [5.9, 3.1]];
+for (let i = 0; i < 6; i++) { const [hx, hz] = haltLanternPts[i];
+  const head = makeCard([[-0.13, 0], [0.13, 0], [0.09, 0.3], [-0.09, 0.3]], { paint: lanternHeadPaint, seed: 961 + i, folds: [], paper: H.paper });
+  head.position.set(hx, 2.16, hz); H.scene.add(head); spring(head, 8.95 - i * 0.62); }
+// (i) the M4 crossing: pedestrian beacons flip amber-on while the tram is across, then drop as she passes
+const crossBk = [];
+for (const [cx, cz] of [[8.6, -13.2], [6.9, -13.9]]) {
+  const m = new H.THREE.Mesh(new H.THREE.PlaneGeometry(0.09, 0.09), new H.THREE.MeshBasicMaterial({ color: '#ffb43a' }));
+  m.position.set(cx, 0.86, cz); H.scene.add(m); crossBk.push(m); }
+
 H.onStep((t, dt) => {
   const tramT = Math.min(1, Math.max(0, (t - 3.0) / 12.0));
   const tramE = 1 - Math.pow(1 - tramT, 3.1);           // ease-out travel: enters fast, brakes into the stop
@@ -1137,6 +1207,13 @@ H.onStep((t, dt) => {
     sem.arm.rotation.z = 0.62 * (1 - semP * semP);
     if (semP > 0.62 && !sem.level) { sem.level = true; sem.lamp.material.emissive.set('#2affa0'); sem.lamp.material.emissiveIntensity = 2.4; }
   }
+  // amplified wave: speed boards flip flat, beacons burn on, relay LEDs flip amber->green, crossing beacons drop
+  for (const b of flipBoards) { const p = Math.min(1, Math.max(0, (trainX - (b.x - 3.0)) / 3.0)); if (p <= 0) continue; b.m.visible = true; const e = easeOutBack(p); b.m.rotation.x = Math.max(-0.42, (1 - Math.min(1.08, Math.max(0.001, e))) * Math.PI / 2); }
+  for (const b of beacons) { const on = trainX < b.x + 2.2; b.dot.visible = on; b.halo.visible = on; }
+  for (const r of relayLEDs) { if (trainX < r.x && !r.on) { r.on = true; r.led.material.color.set('#2affa0'); } }
+  for (const s2 of siloLights) { s2.m.visible = trainX < s2.x - 4; }
+  const m4x = tram.position.x;
+  for (const c of crossBk) c.visible = t >= 3.0 && t <= 15.2 && Math.sin(t * 6.2) > 0;   // amber wink while she is across
   // the season turns with the ride
   const phase = phaseAt(t);
   if (phase !== treeSeason) { treeSeason = phase; bareTrees.material.map = seasonTreeTex[phase]; farTreeMat.map = seasonTreeTex[phase]; bareTrees.material.needsUpdate = true; farTreeMat.needsUpdate = true; }
