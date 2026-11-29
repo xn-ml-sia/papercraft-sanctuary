@@ -1291,6 +1291,15 @@ H.cue(0.18, () => { for (const h of keepHinges) H.fold(h, true, 0.05 + h.jit * 4
 console.log('[rise-check] riseHinges=', riseHinges.length, 'keep=', keepHinges.length);
 // THE WHOLE CITY IS FLAT AT THE START; A FOLD-BUBBLE TRAVELLING INSIDE HER MOTION RAISES IT; IT EMPTIES AT THE STOP
 const waveJitter = (id) => { const v = Math.sin(id * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+// ONE FLIP AT A TIME — a deck dealing itself in her wake, then folding away one card at a time
+const foldQueue = [];
+let nextFlipAt = 0;
+const enqueueFold = (h, open) => {
+  const i = foldQueue.findIndex((e) => e.h === h);
+  if (i >= 0) foldQueue.splice(i, 1);
+  foldQueue.push({ h, open });
+  foldQueue.sort((a, b) => b.h.x - a.h.x);            // east first — the order she passes it
+};
 H.onStep((t) => {
   const tx = train.position.x;                       // nose (west end); body spans tx..tx+9.96
   const cx = tx + 5.0;                                // bubble centre sits mid-set
@@ -1298,16 +1307,24 @@ H.onStep((t) => {
   for (const h of riseHinges) {
     const d = Math.abs(h.x - cx);
     const want = moving && d < 11.5;                  // inside the travelling bubble → stand; outside → fold
-    if (want !== h.__up) {
-      h.__up = want;
-      H.fold(h, want, 0.02 + waveJitter(h.id ^ (want ? 3 : 5)) * 0.3);
-    }
+    if (want !== h.__up) { h.__up = want; enqueueFold(h, want); }
   }
   // the outskirts are plain meshes — they rise and fall with the same bubble (no hinge on them)
   for (const o of outskirts.children) {
     const d = Math.abs(o.position.x - cx);
     const want = moving && d < 11.5;
     if (o.visible !== want) o.visible = want;
+  }
+  if (t >= nextFlipAt && foldQueue.length) {
+    const { h, open } = foldQueue.shift();
+    H.fold(h, open, 0);                               // each card launches now — one at a time
+    nextFlipAt = t + 0.14;
+  }
+  // the launch: cards leap off the page mid-flip — y arcs with the spring's travel
+  for (const h of riseHinges) {
+    const p = h.p;
+    const y = (p > 0.001 && p < 0.999) ? (0.055 + h.size * 0.21) * Math.sin(Math.PI * p) : 0;
+    if (h.pivot.position.y !== y) h.pivot.position.y = y;
   }
 });
 
