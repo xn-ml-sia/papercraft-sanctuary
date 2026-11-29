@@ -66,7 +66,7 @@ const TOWER = [0, -24], DOME = [-6.5, -14], GATE = [-26, -33], CHURCH = [3, -14]
 const SLAB_A = [-17, -4], SLAB_B = [19, 0], BAKERY = [12, 6];
 
 const MOODS = {
-  predawn: { key: '#9aa0c8', ki: 2.35, dir: [-0.55, 0.42, 0.55], fill: '#7c759f', fi: 1.6, sky: '#565e8c', skyG: '#262443', si: 1.1, leak: '#2e2a4e', wrap: 0.5, glow: 1.3, lamp: 5.6,
+  predawn: { key: '#9aa0c8', ki: 2.35, dir: [-0.55, 0.42, 0.55], fill: '#7c759f', fi: 2.15, sky: '#565e8c', skyG: '#262443', si: 1.1, leak: '#2e2a4e', wrap: 0.5, glow: 1.3, lamp: 5.6,
     post: { exposure: 0.95, tint: [0.96, 0.97, 1.06], saturation: 0.9, haze: '#4a4468', hazeStart: 16, hazeEnd: 78, hazeAmount: 0.35, vignette: 0.22, vignetteColor: '#0a081c', shadowTint: '#121a3c', shadowLift: 0.04 } },
   dawn: { key: '#ffc38a', ki: 2.8, dir: [-0.78, 0.34, 0.5], fill: '#cbb2bd', fi: 0.9, sky: '#ffe0c0', skyG: '#6f5c58', si: 0.42, leak: '#8f5a40', wrap: 0.3, glow: 0.32, lamp: 0.0,
     post: { exposure: 0.9, tint: [1.03, 1.0, 0.97], saturation: 1.0, haze: '#e6cbb2', hazeStart: 24, hazeEnd: 90, hazeAmount: 0.16, vignette: 0.15, vignetteColor: '#181010', shadowTint: '#3a2c48' } },
@@ -399,17 +399,17 @@ H.glowing(fgLamp.group);
 // deck + piers rise with the page; the train itself obeys its own schedule and is hidden until the world stands.
 const VIADUCT_Y = 2.3, TRAIN_Y = 3.0;   // deck top 2.8; train floor 3.0
 const pierPaint = (P) => { P.gradient('#d8d0bc', '#a89f92', 0.4); P.felt(0.1); };
-for (const px of [26, 19, 12, 5, -2]) {
+for (const px of [68, 61, 54, 47, 40, 33, 26, 19, 12, 5, -2]) {
   const arch = makeCard([[-1.5, 0], [1.5, 0], [1.5, VIADUCT_Y + 0.5], [0.75, VIADUCT_Y + 0.5], [0.75, VIADUCT_Y - 1.1], [-0.75, VIADUCT_Y - 1.1], [-0.75, VIADUCT_Y + 0.5], [-1.5, VIADUCT_Y + 0.5]], { paint: pierPaint, seed: 201 + px, folds: [], paper: H.paper, res: 0.6 });
   arch.position.set(px, 0, -17);
   H.popup(null, null, { node: arch, height: VIADUCT_Y + 0.5, x: px, z: -17 });
 }
-const deckNode = boxFold({ w: 78, wallH: 0.55, roofH: 0.12, seed: 209, paper: H.paper, paints: {
+const deckNode = boxFold({ w: 108, wallH: 0.55, roofH: 0.12, seed: 209, paper: H.paper, paints: {
   front: (P) => { P.gradient('#d8d0bc', '#a89f92', 0.4); P.marks('hatch', { color: '#241f19', alpha: 0.22, size: 0.3, angle: 0 }); },
   gable: (P) => { P.gradient('#b8b0a2', '#7d7568', 0.4); }, roof: (P) => { P.gradient('#c4bcae', '#8f887c', 0.4); },
 } });
 deckNode.position.set(0, VIADUCT_Y, 0);          // local y: it rides the hinge up with the page
-H.popup(null, null, { node: deckNode, height: VIADUCT_Y + 0.55, x: 6, z: -17 });
+H.popup(null, null, { node: deckNode, height: VIADUCT_Y + 0.55, x: 21, z: -17 });
 // ---- the S3, rebuilt from scratch: a three-car Altbau Viertelzug — ivory body, brick-red skirt, green S roundel ──────
 const s3SidePaint = (seed) => (P) => {
   const { g, box, U } = P, r = P2.rng(seed);
@@ -468,15 +468,10 @@ const carC = s3Car(313, true);  carC.position.x = 9.96;   // nose
 const pantS3 = makeCard([[-0.52, 0], [0.52, 0], [0, 0.55]], { paint: (P) => { P.gradient('#241f1a', '#12100d', 0.3); P.marks('hatch', { color: '#000', alpha: 0.55, size: 0.3, angle: 0.785 }); }, seed: 318, folds: [], paper: H.paper });
 pantS3.position.set(4.98, 1.55, 0);
 train.add(carA, carM, carC, s3Bellows(319, 2.49), s3Bellows(320, 7.47), pantS3);
-train.position.set(26, TRAIN_Y, -17);
-train.userData.x0 = 26; train.userData.xStop = 5.2;   // enters frame-right, halts before the tower
+train.position.set(66, TRAIN_Y, -17);
+train.userData.x0 = 66; train.userData.xStop = 5.2;   // she starts far down the eastern line; 20 s to the platform
 H.scene.add(train);   // hidden until the world stands
 H.glowing(carA); H.glowing(carM); H.glowing(carC);
-const train2 = train.clone(true);                // the return service, same three-car set
-train2.scale.setScalar(0.94);
-train2.visible = false;
-train2.position.set(train.userData.xStop, TRAIN_Y, -17);
-H.scene.add(train2);
 // the viaduct grew: 64 -> 78 so the full set rides it
 
 // ---- 10. the M4, rebuilt from scratch: an articulated two-section BVG set — yellow over black, white roof ─────────────
@@ -763,7 +758,7 @@ for (let i = 0; i < 26; i++) tSpots.push([-25 + i * 2.1 + (rng100() - 0.5) * 1.5
 for (let i = 0; i < 26; i++) tSpots.push([-8 + i * 1.75 + (rng100() - 0.5) * 1.1, -36 - (i % 3) * 2.0 + (rng100() - 0.5) * 1.1, rng100() * Math.PI, 0.9 + rng100() * 0.65]);
 scatter(bareTrees, tSpots);
 // far forest — 1,600 trees pressed against the horizon behind the roofs
-const farTreeMat = new H.THREE.MeshStandardMaterial({ map: seasonTreeTex[0], alphaTest: 0.3, side: H.THREE.DoubleSide, roughness: 0.95, color: new H.THREE.Color(0.74, 0.74, 0.8) });
+const farTreeMat = new H.THREE.MeshStandardMaterial({ map: seasonTreeTex[0], alphaTest: 0.3, side: H.THREE.DoubleSide, roughness: 1.0, color: new H.THREE.Color(0.4, 0.38, 0.38) });
 const farTrees = new H.THREE.InstancedMesh(bareTreeGeo, farTreeMat, 1600);
 const fSpots = [];
 const frng = P2.rng(883);
@@ -846,9 +841,9 @@ scatter(reeds, rSpots);
 // catenary poles along the viaduct, instanced
 const poleGeo = new H.THREE.BoxGeometry(0.07, 2.4, 0.07); poleGeo.translate(0, 1.2 + VIADUCT_Y, 0);
 const poleMat = new H.THREE.MeshStandardMaterial({ color: '#2b2723', roughness: 0.6, metalness: 0.4 });
-const poles = new H.THREE.InstancedMesh(poleGeo, poleMat, 26);
+const poles = new H.THREE.InstancedMesh(poleGeo, poleMat, 42);
 const poSpots = [];
-for (let i = 0; i < 26; i++) poSpots.push([30 - i * 2.55, -17.9, 0, 1]);
+for (let i = 0; i < 42; i++) poSpots.push([68 - i * 2.55, -17.9, 0, 1]);
 scatter(poles, poSpots);
 
 // ---- 20. Museumsinsel silhouettes on the far bank: Bode (dome), Pergamon (stepped arch), Nationalgalerie (fronton) ------
@@ -1009,8 +1004,12 @@ const printCardTex = (lines) => {  // stencil poster print — dark board, ivory
   const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; };
 const adCard = (lines, x, z, w, h) => {
   const m = new H.THREE.Mesh(new H.THREE.PlaneGeometry(w, h), new H.THREE.MeshBasicMaterial({ map: printCardTex(lines), transparent: false }));
-  m.position.set(x, VIADUCT_Y + 0.1 + h / 2, z); H.scene.add(m); spring(m, x); };
-adCard(['OSTGUT', 'HAFEN'], 23.6, -16.5, 2.6, 1.3);
+  m.position.set(x, VIADUCT_Y - 0.06 - h / 2 + 0.1, z); H.scene.add(m); spring(m, x); };
+adCard(['OSTGUT', 'HAFEN'], 23.6, -16.52, 2.35, 0.52);
+adCard(['KONSUM OST'], 64.2, -16.52, 2.1, 0.46);
+adCard(['SPREEWERK'], 52.0, -16.52, 2.3, 0.48);
+adCard(['OSTKREUZ'], 41.2, -16.52, 2.2, 0.46);
+adCard(['BAHNHOF OST'], 31.6, -16.52, 2.1, 0.44);
 adCard(['KONSUM', 'LEBENSMITTEL'], 17.9, -16.5, 2.4, 1.2);
 adCard(['SPREEWERK', 'BERLIN-OST'], 12.3, -16.5, 2.6, 1.3);
 // the water tower behind the line — Berlin-Ost's fat-legged standby
@@ -1024,6 +1023,7 @@ adCard(['SPREEWERK', 'BERLIN-OST'], 12.3, -16.5, 2.6, 1.3);
   const tank = new H.THREE.Mesh(new H.THREE.CylinderGeometry(0.95, 0.95, 1.5, 10), tankMat); tank.position.y = 2.35; g.add(tank);
   const cap = new H.THREE.Mesh(new H.THREE.CylinderGeometry(0.1, 0.95, 0.5, 10), legMat); cap.position.y = 3.32; g.add(cap);
   g.position.set(21.8, 0, -23.5); H.scene.add(g); spring(g, 21.8);
+  const g2 = g.clone(); g2.position.set(59, 0, -24); g2.scale.setScalar(0.88); H.scene.add(g2); spring(g2, 59);
 }
 // the BERLIN OST banner strung between two masts under the viaduct
 {
@@ -1036,33 +1036,34 @@ adCard(['SPREEWERK', 'BERLIN-OST'], 12.3, -16.5, 2.6, 1.3);
   g.position.set(6.4, 0, -12.6); g.rotation.y = 0.22; H.scene.add(g); spring(g, 8.6);
 }
 // a lineside semaphore that flips its arm as the S3 passes — drop to level, red to green
-const semaphore = (() => {
+const makeSemaphore = (sx, sz) => {
   const g = new H.THREE.Group();
   const mast = new H.THREE.Mesh(new H.THREE.CylinderGeometry(0.055, 0.075, 2.3, 6), new H.THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.55 })); mast.position.y = 1.15; g.add(mast);
   const arm = new H.THREE.Mesh(new H.THREE.BoxGeometry(0.85, 0.14, 0.07), new H.THREE.MeshStandardMaterial({ color: '#a33024', roughness: 0.5, emissive: '#a33024', emissiveIntensity: 0.35 }));
   arm.geometry.translate(0.36, 0, 0); arm.position.set(0, 2.02, 0); arm.rotation.z = 0.62; g.add(arm);
   const lamp = new H.THREE.Mesh(new H.THREE.SphereGeometry(0.075, 8, 6), new H.THREE.MeshStandardMaterial({ color: '#2a0a08', emissive: '#ff2a1a', emissiveIntensity: 2.2 })); lamp.position.set(0.2, 2.14, 0); g.add(lamp);
-  g.position.set(9.3, 0, -14.6); H.scene.add(g);
-  return { g, arm, lamp, level: false };
-})();
+  g.position.set(sx, 0, sz); H.scene.add(g);
+  return { g, arm, lamp, level: false, x: sx };
+};
+const semaphores = [makeSemaphore(9.3, -14.6), makeSemaphore(36.4, -14.6), makeSemaphore(55.6, -14.6)];
 
 H.onStep((t, dt) => {
-  const tramT = Math.min(1, Math.max(0, (t - 2.6) / 8.6));
+  const tramT = Math.min(1, Math.max(0, (t - 3.0) / 12.0));
   const tramE = 1 - Math.pow(1 - tramT, 3.1);           // ease-out travel: enters fast, brakes into the stop
   const tz = 17.5 + (-6.5 - 17.5) * tramE;
   const tx = streetX(tz);
   const tz2 = tz - 0.8, tx2 = streetX(tz2);
   tram.position.set(tx, 0.05, tz);
   tram.rotation.y = Math.atan2(tx - tx2, tz - tz2);
-  tram.visible = t >= 2.6;
-  const sweepE = Math.min(1, Math.max(0, (t - 7.6) / 2.6));
+  tram.visible = t >= 3.0;
+  const sweepE = Math.min(1, Math.max(0, (t - 16.4) / 2.6));
   sweepMat.opacity = 0.6 * sweepE * sweepE;                            // warm sheet slides over the plaza as the S3 brakes
   sweep.position.x = train.position.x * 0.42;
   sweep.position.z = -19.5 + sweepE * 1.1;
-  const sunE = Math.min(1, Math.max(0, (t - 9.4) / 4.2));             // the sun breaks behind the eastern roofs
+  const sunE = Math.min(1, Math.max(0, (t - 15.2) / 3.6));             // the sun breaks as she arrives
   sunMat.opacity = 0.72 * Math.pow(sunE, 1.7);
   for (const g2 of glints) { const gz = -4 - (g2.uz + t * g2.speed * 14) % 26; g2.mesh.position.set(spreeX(gz) + Math.sin(gz * 0.9 + g2.phase) * 0.5, 0.035, gz); g2.mesh.material.opacity = t > 2.6 ? Math.max(0, Math.sin(t * 1.1 + g2.phase)) * 0.85 * sunE : 0; }
-  const bargeT = Math.min(1, Math.max(0, (t - 2.2) / 9.0));            // barge enters up-river and glides down
+  const bargeT = Math.min(1, Math.max(0, (t - 2.2) / 16.0));            // barge enters up-river and glides down
   const bz = -27 + (-4.5 - -27) * bargeT, bx = spreeX(bz);
   const dxF = spreeX(bz + 0.6) - bx;
   bargeG.position.set(bx, 0.06, bz);
@@ -1079,22 +1080,17 @@ H.onStep((t, dt) => {
     w.mesh.visible = true;
     w.mesh.scale.setScalar(Math.min(1.12, Math.max(0.001, easeOutBack(p))));
   }
-  // semaphore: arm drops level + lamp red -> green as the S3 passes
-  const semP = Math.min(1, Math.max(0, (trainX - (9.3 - 3.4)) / 3.4));
-  semaphore.arm.rotation.z = 0.62 * (1 - semP * semP);
-  if (semP > 0.62 && !semaphore.level) { semaphore.level = true; semaphore.lamp.material.emissive.set('#2affa0'); semaphore.lamp.material.emissiveIntensity = 2.4; }
+  // semaphores along the line: arm drops level + lamp red -> green as the S3 passes each
+  for (const sem of semaphores) {
+    const semP = Math.min(1, Math.max(0, (trainX - (sem.x - 3.4)) / 3.4));
+    sem.arm.rotation.z = 0.62 * (1 - semP * semP);
+    if (semP > 0.62 && !sem.level) { sem.level = true; sem.lamp.material.emissive.set('#2affa0'); sem.lamp.material.emissiveIntensity = 2.4; }
+  }
   // the season turns with the ride
   const phase = phaseAt(t);
   if (phase !== treeSeason) { treeSeason = phase; bareTrees.material.map = seasonTreeTex[phase]; farTreeMat.map = seasonTreeTex[phase]; bareTrees.material.needsUpdate = true; farTreeMat.needsUpdate = true; }
   const grade = gradeAt(t);
   for (const m of gradedMats) m.color.copy(m.userData.__seasonBase).multiply(grade);
-  // the return service: another pair of lights exits to the right as the dawn comes up
-  if (train2) {
-    const depT = Math.min(1, Math.max(0, (t - 13.4) / 3.6));
-    const de = 1 - Math.pow(1 - depT, 2.1);
-    train2.position.set(train.userData.xStop + de * 30, TRAIN_Y, -17);
-    train2.visible = t >= 13.4 && depT < 1;
-  }
   life.update(dt, H.target);
 });
 H.onRestart(() => life.reset(H.target));
@@ -1109,14 +1105,14 @@ const seasonGrade = [
   new H.THREE.Color(1.07, 0.84, 0.52),   // autumn — rust and amber
 ];
 const gradeAt = (t) => {
-  const keys = [[0, 0], [2.6, 0], [3.6, 1], [5.2, 1], [6.4, 2], [8.2, 2], [9.6, 3], [20, 3]];
+  const keys = [[0, 0], [9.5, 0], [11.0, 1], [13.0, 1], [15.0, 2], [17.0, 2], [18.6, 3], [20, 3]];
   for (let i = 0; i < keys.length - 1; i++) {
     const [t0, s0] = keys[i], [t1, s1] = keys[i + 1];
     if (t >= t0 && t <= t1) { const u = (t - t0) / (t1 - t0), w = u * u * (3 - 2 * u); return seasonGrade[s0].clone().lerp(seasonGrade[s1], w); }
   }
   return seasonGrade[3].clone();
 };
-const phaseAt = (t) => t < 3.0 ? 0 : t < 5.8 ? 1 : t < 8.4 ? 2 : 3;   // winter → spring → summer → autumn
+const phaseAt = (t) => t < 8.0 ? 0 : t < 12.0 ? 1 : t < 15.5 ? 2 : 3;   // winter → spring → summer → autumn
 
 // ---- the film: one committed dolly-in and rise, pre-dawn into first light ----------------------------------------------
 const glide = glideSchedule({ duration: 20, fps: 60, holdStart: 0.6, easeIn: 2.6, easeOut: 4.3, holdEnd: 2.9 });
@@ -1127,12 +1123,12 @@ const cam = (t) => {
   const tk = smooth(1.6, 4.0, t);                 // 0 = establishing drift, 1 = locked onto the S3
   // pose A — establishing: a held, grand wide of the approach
   const aIt = glide(t);
-  const aTgt = [7.2 - 2.2 * aIt, 4.3 + 1.3 * aIt, -8.2 - 4.2 * aIt];
-  const aAzim = -0.06 - 0.1 * aIt, aDist = 31 - 5 * aIt, aPitch = 27 - 4.5 * aIt;
+  const aTgt = [10.5 - 2.4 * aIt, 4.4 + 1.1 * aIt, -7.0 - 3.0 * aIt];
+  const aAzim = -0.58 - 0.08 * aIt, aDist = 29 - 5 * aIt, aPitch = 26 - 4 * aIt;
   // pose B — locked lead-chase: camera ahead-east of the set looking back down the axis — the plaza behind her
   const tX = train.visible ? train.position.x + 4.98 : 26 + 4.98;
-  const bTgt = [tX + 0.6, 2.75, -17.0];
-  const bAzim = 1.24, bDist = 18.5, bPitch = 11;
+  const bTgt = [tX + 0.4, 2.9, -17.0];
+  const bAzim = 0.78, bDist = 27, bPitch = 16;
   const tgt = [lerp(aTgt[0], bTgt[0], tk), lerp(aTgt[1], bTgt[1], tk), lerp(aTgt[2], bTgt[2], tk)];
   const azim = lerp(aAzim, bAzim, tk), dist = lerp(aDist, bDist, tk), pitch = lerp(aPitch, bPitch, tk);
   return { tgt, yaw: azim, dist, pitchDeg: pitch, pos: polarCameraPos({ target: tgt, azim, pitchDeg: pitch, dist, time: t }) };
@@ -1150,10 +1146,10 @@ H.cue(0.3, () => H.setOpen(true));
 
 // the score: two bars of felt piano over the dawn (Fmaj7 -> Am, a slow rise, C major world, 66 bpm)
 const SCORE = {
-  bpm: 60, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.6, startOffset: 0.1, fadeIn: 1.0, fadeOut: 2.6,
-  bells: [{ t: 14.6, midi: 55, vel: 0.62, pan: -0.25, dur: 4.2 }, { t: 16.2, midi: 62, vel: 0.45, pan: 0.22, dur: 3.6 }],
+  bpm: 60, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.6, startOffset: 0.1, fadeIn: 1.0, fadeOut: 3.0,
+  bells: [{ t: 18.35, midi: 55, vel: 0.62, pan: -0.25, dur: 3.4 }, { t: 19.3, midi: 62, vel: 0.42, pan: 0.22, dur: 2.6 }],
   flourishes: [{ t: 7.6, notes: [84, 91], step: 0.32, vel: 0.5, pan: 0.6 },   // the M4's ding-ding at the corner
-               { t: 13.1, notes: [88, 92], step: 0.16, vel: 0.3, pan: 0.3 }],
+               { t: 17.0, notes: [88, 92], step: 0.16, vel: 0.3, pan: 0.3 }],
   bars: [
     { beats: 4, chord: [29, 45, 48, 52],   // F A C F (bass first, broken upward)
       bass: [[0, 29, 0.34], [1, 33, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 33, 0.16]],
