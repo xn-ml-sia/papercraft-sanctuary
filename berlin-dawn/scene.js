@@ -87,6 +87,18 @@ const H = createHarness({
   lights: { key: '#ffc38a', keyIntensity: 2.8, keyDir: [-0.78, 0.34, 0.5], fill: '#cbb2bd', fillIntensity: 0.9,
     sky: '#ffe0c0', skyG: '#6f5c58', skyIntensity: 0.42, distance: 80, shadowExtent: 46, mapSize: 2048 },
 });
+// wrap popup (and stack) to capture every hinge; the scene then decides what rises on the pass-cue
+{
+  const origPopup = H.popup.bind(H);
+  H.popup = (pts, paint, o) => {
+    const h = origPopup(pts, paint, o);
+    if (h && h.group) (__keepNext ? keepHinges : riseHinges).push(h);
+    __keepNext = false;
+    return h;
+  };
+  if (H.stack) { const origStack = H.stack.bind(H);
+    H.stack = (x, z, layers, o) => { const hs = origStack(x, z, layers, o) || []; for (const h of hs) if (h && h.group) (__keepNext ? keepHinges : riseHinges).push(h); __keepNext = false; return hs; }; }
+}
 
 // ---- the printed ground (this world's floor) ---------------------------------------------------------------------
 H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, line, drifts }) => {
@@ -198,18 +210,6 @@ const slabPaint = (P, seed) => {
   });
   P.layer((gg) => { gg.fillStyle = '#ffd08a'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); }, '#ffd08a', { lip: 0.6, depth: 0.5, shadow: 0 });
   P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); });
-// wrap popup (and stack) to capture every hinge; the scene then decides what rises on the pass-cue
-{
-  const origPopup = H.popup.bind(H);
-  H.popup = (pts, paint, o) => {
-    const h = origPopup(pts, paint, o);
-    if (h && h.group) (__keepNext ? keepHinges : riseHinges).push(h);
-    __keepNext = false;
-    return h;
-  };
-  if (H.stack) { const origStack = H.stack.bind(H);
-    H.stack = (x, z, layers, o) => { const hs = origStack(x, z, layers, o) || []; for (const h of hs) if (h && h.group) (__keepNext ? keepHinges : riseHinges).push(h); __keepNext = false; return hs; }; }
-}
   inner(P, C.cream, 0.2);
 };
 
@@ -778,7 +778,7 @@ const outskirts = new H.THREE.Group(); outskirts.visible = false;
 }
 H.scene.add(outskirts);
 outskirts.traverse((o) => { if (o.material && o.material.color) { o.material.userData.__seasonBase = o.material.color.clone(); } });
-H.onStep((t) => { outskirts.visible = t >= 0.35; });
+outskirts.visible = true;   // the bubble owns the rise/fall — flat when she is away, standing in her wake
 // the far eastern skyline row — the horizon keeps going
 skyline.push(
   { pts: [[-5.2, 0], [5.2, 0], [5.2, 3.0], [2.2, 4.1], [-5.2, 3.0]], x: 76, z: -33.5, c: '#57504a', yaw: -0.7 },
@@ -1228,7 +1228,7 @@ H.onStep((t, dt) => {
   for (const b of flipBoards) { const p = Math.min(1, Math.max(0, (trainX - (b.x - 3.0)) / 3.0)); if (p <= 0) continue; b.m.visible = true; const e = easeOutBack(p); b.m.rotation.x = Math.max(-0.42, (1 - Math.min(1.08, Math.max(0.001, e))) * Math.PI / 2); }
   for (const b of beacons) { const on = trainX < b.x + 2.2; b.dot.visible = on; b.halo.visible = on; }
   for (const r of relayLEDs) { if (trainX < r.x && !r.on) { r.on = true; r.led.material.color.set('#2affa0'); } }
-  for (const s2 of siloLights) { s2.m.visible = trainX < s2.x - 4; }
+  for (const s2 of siloLights) { s2.m.visible = t >= 1.7 && t <= 18.6 && Math.abs(s2.x - (trainX + 5.0)) < 11.5; }   // aircraft lights ride the bubble too
   const m4x = tram.position.x;
   for (const c of crossBk) c.visible = t >= 3.0 && t <= 15.2 && Math.sin(t * 6.2) > 0;   // amber wink while she is across
   // the season turns with the ride
@@ -1288,19 +1288,26 @@ H.setCameraController((t, dt, ctx) => {
   H.mixMood('predawn', 'dawn', smooth(0.25, 0.94, glide(t)));
 });
 H.cue(0.18, () => { for (const h of keepHinges) H.fold(h, true, 0.05 + h.jit * 4); });   // frame + viaduct stand first
-// everything else rises only as her headlight reaches it — a paper wave chasing the S3 west ──────────────────
+console.log('[rise-check] riseHinges=', riseHinges.length, 'keep=', keepHinges.length);
+// THE WHOLE CITY IS FLAT AT THE START; A FOLD-BUBBLE TRAVELLING INSIDE HER MOTION RAISES IT; IT EMPTIES AT THE STOP
 const waveJitter = (id) => { const v = Math.sin(id * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-let sweptWest = false;
 H.onStep((t) => {
-  const tx = train.position.x;
+  const tx = train.position.x;                       // nose (west end); body spans tx..tx+9.96
+  const cx = tx + 5.0;                                // bubble centre sits mid-set
+  const moving = t >= 1.7 && t <= 18.6;               // flat at both ends; the fold-down cascade completes under her brake
   for (const h of riseHinges) {
-    if (h.__waved) continue;
-    const tr = 11.5 + waveJitter(h.id) * 3.5;   // flip stays just behind her tail — closest to the tracking lens, fully in frame
-    if (tx <= h.x - tr) { h.__waved = true; H.fold(h, true, 0.02 + waveJitter(h.id ^ 7) * 0.28); }
+    const d = Math.abs(h.x - cx);
+    const want = moving && d < 11.5;                  // inside the travelling bubble → stand; outside → fold
+    if (want !== h.__up) {
+      h.__up = want;
+      H.fold(h, want, 0.02 + waveJitter(h.id ^ (want ? 3 : 5)) * 0.3);
+    }
   }
-  if (tx < 7.5 && !sweptWest) {   // she brakes: the western half of the page assembles under her approach
-    sweptWest = true;
-    for (const h of riseHinges) { if (!h.__waved) { h.__waved = true; H.fold(h, true, 0.02 + waveJitter(h.id) * 0.4); } }
+  // the outskirts are plain meshes — they rise and fall with the same bubble (no hinge on them)
+  for (const o of outskirts.children) {
+    const d = Math.abs(o.position.x - cx);
+    const want = moving && d < 11.5;
+    if (o.visible !== want) o.visible = want;
   }
 });
 
