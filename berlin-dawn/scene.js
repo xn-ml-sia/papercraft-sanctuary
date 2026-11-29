@@ -103,6 +103,11 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, line, drifts }) 
   const plaza = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, w = 1 + 0.09 * Math.sin(a * 3 + 0.7) + 0.06 * Math.sin(a * 7); return [TOWER[0] + Math.cos(a) * 8.4 * w, TOWER[1] + 3.2 + Math.sin(a) * 5.2 * w]; });
   torn(plaza, C.plaza);
   line(STREET, 0.09, P2.rgba(C.ink, 0.5)); // tram rails
+  // Rathausstrasse spur: a second ribbon branching left toward Rotes Rathaus
+  line([[-2.5, -6], [-5.5, -10], [-8.5, -14.5], [-11.5, -19.5], [-12.5, -23.5]], 0.72, P2.rgba(C.streetEdge, 0.5));
+  line([[-2.5, -6], [-5.5, -10], [-8.5, -14.5], [-11.5, -19.5], [-12.5, -23.5]], 0.48, C.street);
+  // zebra crossings on the plaza approaches
+  for (const zc of [[-2.2, -8.5], [1.2, -13.5]]) { for (let i = 0; i < 5; i++) { g.fillStyle = P2.rgba('#efe6d2', 0.6); g.fillRect(X(zc[0] + i * 0.55 - 1.1), Z(zc[1]), 0.34 * ppu, 0.13 * ppu); } }
   // Alexanderplatz: two concentric arc dashes round the tower base (compass-rose print)
   for (const [r0, dash] of [[2.6, 0.5], [4.2, 0.34]]) {
     const a0 = -0.5, a1 = Math.PI * 1.15;
@@ -384,9 +389,111 @@ const carA = car(303, true); carA.position.x = 0;
 const carB = car(304, false); carB.position.x = 3.35;
 train.add(carA, carB);
 train.position.set(30, TRAIN_Y, -17);
-train.userData.x0 = 30; train.userData.xStop = -1.2;   // enters from frame-right, halts before the tower
+train.userData.x0 = 30; train.userData.xStop = 5.5;   // enters from frame-right, halts before the tower
 H.scene.add(train);   // rises with the world is impossible mid-route: hidden until it stands
 H.glowing(carA); H.glowing(carB);
+
+// ---- 10. the BVG tram M4 on Karl-Liebknecht-Str: enters bottom frame, decelerates into the plaza stop --------------
+const tramPaint = (P) => { P.gradient('#f2c230', '#d8a01e', 0.4);
+  P.layer((gg) => { gg.fillStyle = '#1f1c18'; const bandY = P.box.y0 + P.box.h * 0.18, bandH = P.box.h * 0.34; gg.fillRect(P.box.x0 - 1, bandY, P.box.w + 2, bandH); }, '#1f1c18', { lip: 0.3, depth: 0.3 });
+  const lit = [];
+  P.draw((gg) => { const cols = 4; for (let i = 0; i < cols; i++) { const x = P.box.x0 + P.box.w * (0.08 + i * 0.24); if (P2.rng(401 + i)() < 0.55) lit.push([x, P.box.y0 + P.box.h * 0.19, P.box.w * 0.16, P.box.h * 0.22]); } gg.fillStyle = '#ffd08a'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); });
+  P.draw((gg) => { gg.fillStyle = '#efe6d2'; for (const dx of [0.06, 0.34, 0.62, 0.9]) gg.fillRect(P.box.x0 + P.box.w * dx, P.box.y0 + P.box.h * 0.18, P.box.w * 0.018, P.box.h * 0.34); });   // door seams
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(P.box.x0 - 2, P.box.y0 - 2, P.box.w + 4, P.box.h + 4); gg.fillStyle = '#fff'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); });
+  inner(P, '#d8a01e', 0.18); };
+const tram = boxFold({ w: 2.6, wallH: 1.35, roofH: 0.22, seed: 401, paper: H.paper, paints: {
+  front: tramPaint, gable: (P) => { P.gradient('#f2c230', '#d8a01e', 0.4); const bandY = P.box.y0 + P.box.h * 0.12, bandH = P.box.h * 0.3; P.draw((gg) => { gg.fillStyle = '#1f1c18'; gg.fillRect(P.box.x0 - 1, bandY, P.box.w + 2, bandH); gg.fillStyle = '#ffd9a0'; gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.3, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill(); gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.7, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill();
+    gg.fillStyle = '#ffd9a0'; gg.font = `700 ${Math.floor(P.box.h * 0.13)}px 'Arial Black',sans-serif`; gg.textAlign = 'center'; gg.fillText('M4', P.box.x0 + P.box.w / 2, bandY + bandH * 0.52); });
+    P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(P.box.x0 - 2, P.box.y0 - 2, P.box.w + 4, P.box.h + 4); gg.fillStyle = '#fff'; gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.3, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill(); gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.7, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill(); gg.fillRect(P.box.x0 - 1, bandY, P.box.w + 2, bandH); }); },
+  roof: (P) => { P.gradient('#e8e2d0', '#c9c2b0', 0.4); },
+} });
+tram.rotation.y = Math.PI;                 // front faces -z: direction of travel
+H.scene.add(tram);
+H.glowing(tram);
+
+// ---- 11. the Weltzeituhr: short concrete pillar + tick ring drum + small disk crown -----------------------------------
+const uhrPillar = boxFold({ w: 0.72, wallH: 1.5, roofH: 0.08, seed: 411, paper: H.paper, paints: {
+  front: (P) => { P.gradient('#a89f92', '#7d766c', 0.4); }, gable: (P) => { P.gradient('#8f887c', '#5d564c', 0.4); }, roof: (P) => { P.gradient('#6e6a60', '#453f36', 0.4); },
+} });
+uhrPillar.position.set(0, 0, 0);
+const uhrDrum = prismFold(oct(0.62, 0), { h: 0.95, roof: 'flat', paper: H.paper, seed: 412, paints: {
+  wall: (P) => { const { g, box, U } = P; P.gradient('#ded9cc', '#a89f92', 0.35);
+    P.draw((gg) => { gg.fillStyle = '#2b2224'; for (let i = 0; i <= 6; i++) gg.fillRect(box.x0 + box.w * i / 6 - U * 0.04, box.y0 + box.h * 0.28, U * 0.08, box.h * 0.44); gg.fillStyle = '#efe6d2'; gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.13, box.w + 2, box.h * 0.1); gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.76, box.w + 2, box.h * 0.1); }); },
+  roof: (P) => { P.gradient('#4a463e', '#2e2b25', 0.4); } } });
+uhrDrum.position.set(0, 1.5, 0);
+const uhrCrown = extrudedLayerStack(diskPts, { layers: [ { depth: 0.09, color: '#ded9cc', z: 0 }, { depth: 0.16, color: '#a89f92', z: 0.09 }, { depth: 0.09, color: '#ded9cc', z: 0.25 } ], bevel: 0.01, seed: 413 });
+uhrCrown.scale.set(0.5, 0.5, 0.8);
+uhrCrown.position.set(0, 2.45, 0);
+const weltzeitNode = new H.THREE.Group();
+weltzeitNode.add(uhrPillar, uhrDrum, uhrCrown);
+H.popup(null, null, { node: weltzeitNode, height: 2.6, x: 8.3, z: -12.8, yaw: 0.3 });
+
+// ---- 12. the Neptunbrunnen: two stepped bowls + column + a small trident card -----------------------------------------
+const bowlLayers = (r, zs) => { let z = 0; return zs.map(([depth, color]) => { const L = { depth, color, z }; z += depth; return L; }); };
+const bowlLow = extrudedLayerStack(diskPts, { layers: bowlLayers(1.25, [[0.1, '#8f887c'], [0.12, '#cfc9bb'], [0.1, '#8f887c'], [0.12, '#ded9cc']]), bevel: 0.012, seed: 421 });
+bowlLow.scale.set(1.25, 1.25, 0.7); bowlLow.position.set(0, 0.35, 0);
+const bowlUp = extrudedLayerStack(diskPts, { layers: bowlLayers(0.8, [[0.09, '#8f887c'], [0.11, '#cfc9bb'], [0.09, '#8f887c'], [0.11, '#ded9cc']]), bevel: 0.012, seed: 422 });
+bowlUp.scale.set(0.8, 0.8, 0.7); bowlUp.position.set(0, 1.0, 0);
+const neptuneCol = prismFold(oct(0.2, 0), { h: 1.5, roof: 'flat', paper: H.paper, seed: 423, paints: { wall: (P) => { P.gradient('#cfc9bb', '#8f887c', 0.4); }, roof: (P) => { P.gradient('#4a463e', '#2e2b25', 0.4); } } });
+neptuneCol.position.set(0, 1.35, 0);
+const trident = makeCard([[-0.16, 0], [0.16, 0], [0.16, 1.05], [0.05, 1.05], [0.05, 0.62], [0.16, 0.62], [0.16, 0.42], [0.05, 0.42], [0.05, 0.12], [-0.05, 0.12], [-0.05, 0.42], [-0.16, 0.42], [-0.16, 0.62], [-0.05, 0.62], [-0.05, 1.05], [-0.16, 1.05]], { paint: (P) => { P.gradient('#6e6a60', '#453f36', 0.4); }, seed: 424, folds: [], paper: H.paper });
+trident.position.set(0, 2.85, 0);
+const brunnenNode = new H.THREE.Group();
+brunnenNode.add(bowlLow, bowlUp, neptuneCol, trident);
+H.popup(null, null, { node: brunnenNode, height: 3.9, x: -4.4, z: -13.2, yaw: 0.2 });
+
+// ---- 13. Rotes Rathaus: red-brick box + arched windows + frieze + lit clock tower --------------------------------------
+const rathausPaint = (P) => {
+  const { g, box, U } = P, r = P2.rng(431);
+  P.gradient('#8a4636', '#5f2e22', 0.45);
+  P.marks('brick', { color: '#331d12', alpha: 0.55, size: 0.055 });
+  P.layer((gg) => { gg.fillStyle = '#f2e8d0'; gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.085, box.w + 2, box.h * 0.075); }, '#8a4636', { lip: 0.6, depth: 0.5 });   // frieze band
+  P.layer((gg) => { gg.fillStyle = '#331d12'; const cols = 5; for (let i = 0; i < cols; i++) { const x = box.x0 + box.w * (0.08 + i * 0.21); gg.beginPath(); gg.arc(x, box.y1 - U * 0.35, U * 0.17, Math.PI, 0); gg.fill(); } }, '#8a4636', { lip: 0.3, depth: 0.3 });   // arched windows, ground floor
+  const lit = [];
+  P.draw((gg) => { const cols = 5; for (let i = 0; i < cols; i++) { const x = box.x0 + box.w * (0.08 + i * 0.21); if (r() < 0.4) lit.push([x - U * 0.13, box.y1 - U * 0.52, U * 0.26, U * 0.34]); gg.fillStyle = '#ffd08a'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); } });
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); });
+  inner(P, '#8a4636', 0.22); };
+const rathausNode = boxFold({ w: 5.6, wallH: 3.1, roofH: 0.14, seed: 431, paper: H.paper, paints: {
+  front: rathausPaint, gable: (P) => { P.gradient('#6e3628', '#47231a', 0.45); }, roof: (P) => { P.gradient('#33302a', '#221f1a', 0.5); },
+} });
+const rathausTower = boxFold({ w: 1.5, wallH: 4.6, roofH: 0.5, seed: 432, paper: H.paper, paints: {
+  front: (P) => { const { g, box, U } = P; P.gradient('#8a4636', '#5f2e22', 0.45); P.marks('brick', { color: '#331d12', alpha: 0.5, size: 0.06 });
+    g.fillStyle = '#f2e8d0'; g.beginPath(); g.arc(box.x0 + box.w / 2, box.y0 + box.h * 0.26, U * 0.3, 0, 7); g.fill();
+    g.fillStyle = '#2b2224'; g.beginPath(); g.arc(box.x0 + box.w / 2, box.y0 + box.h * 0.26, U * 0.24, 0, 7); g.fill();
+    g.strokeStyle = '#ffd9a0'; g.lineWidth = U * 0.045; g.beginPath(); g.moveTo(box.x0 + box.w / 2, box.y0 + box.h * 0.26); g.lineTo(box.x0 + box.w / 2, box.y0 + box.h * 0.17); g.moveTo(box.x0 + box.w / 2, box.y0 + box.h * 0.26); g.lineTo(box.x0 + box.w / 2 + U * 0.16, box.y0 + box.h * 0.32); g.stroke(); },
+  gable: (P) => { P.gradient('#6e3628', '#47231a', 0.45); }, roof: (P) => { P.gradient('#33302a', '#221f1a', 0.5); },
+} });
+rathausTower.position.set(1.35, 3.0, 0.4);
+const rathausG = new H.THREE.Group();
+rathausG.add(rathausNode, rathausTower);
+H.popup(null, null, { node: rathausG, height: 7.6, x: -13.5, z: -25, yaw: 0.42 });
+const rathausClock = rathausTower.children[0];   // tower's front wall carries the clock; glow its face via lamp trick
+H.lamp(-13.5 + 1.35 * Math.cos(0.42), 6.2, -25 + 1.35 * Math.sin(0.42), 1.1, 5);
+
+// ---- 14. Galeria/Kaufhof department store: white slab + a warm lit sign band ------------------------------------------
+const kaufhof = boxFold({ w: 11, wallH: 2.9, roofH: 0.1, seed: 441, paper: H.paper, paints: {
+  front: (P) => { const { g, box, U } = P; P.gradient('#e8e2d0', '#c9c2b0', 0.4);
+    P.layer((gg) => { gg.fillStyle = '#2b2224'; const rows = 3, cols = 11; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) gg.fillRect(box.x0 + box.w * (0.04 + i * 0.088), box.y0 + box.h * (0.14 + j * 0.33), box.w * 0.055, box.h * 0.2); }, '#e8e2d0', { lip: 0.2, depth: 0.2 });
+    P.draw((gg) => { gg.fillStyle = '#5a1410'; const signY = box.y0 + box.h * 0.06, signH = box.h * 0.16; gg.fillRect(box.x0 - 1, signY, box.w + 2, signH);
+      gg.fillStyle = '#ffd9a0'; gg.font = `700 ${Math.floor(signH * 0.8)}px 'Arial Black',sans-serif`; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('GALERIA', box.x0 + box.w / 2, signY + signH * 0.55); });
+    P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.06, box.w + 2, box.h * 0.16); }); },
+  gable: (P) => { P.gradient('#cfc9bb', '#a89f92', 0.4); }, roof: (P) => { P.gradient('#33302a', '#221f1a', 0.5); },
+} });
+H.popup(null, null, { node: kaufhof, height: 3.0, x: 15, z: -7, yaw: -0.42 });
+const kaufhofNode = H.popup; H.glowing(kaufhof);
+
+// ---- 15. station signs: U-Bahn (blue square, white U) near the plaza; S-Bahn (green circle, white S) by the viaduct ---
+const signPaint = (kind) => (P) => { const { g, box, U } = P;
+  g.fillStyle = kind === 'U' ? '#1d4f9c' : '#1e7a46'; g.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, box.h + 2);
+  g.fillStyle = '#f2ede2'; g.font = `700 ${Math.floor(box.h * 0.72)}px 'Arial Black',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kind, box.x0 + box.w / 2, box.y0 + box.h * 0.54);
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; gg.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, box.h + 2); }); };
+for (const [sx, sz, kind] of [[3.4, -11.5, 'U'], [10.5, -14.8, 'S']]) {
+  const pole = H.popup([[-0.09, 0], [0.09, 0], [0.09, 1.9], [-0.09, 1.9]], (P) => { P.gradient('#4a463e', '#2e2b25', 0.4); }, { x: sx, z: sz, yaw: 0.2, res: 0.6 });
+  const cube = makeCard([[-0.42, 0], [0.42, 0], [0.42, 0.84], [-0.42, 0.84]], { paint: signPaint(kind), seed: kind === 'U' ? 451 : 452, folds: [], paper: H.paper });
+  cube.position.set(0, 1.88, 0);
+  pole.group.add(cube);
+  H.glowing(cube);
+}
 
 // ---- the world's own life: one bird flock, bakery smoke ----------------------------------------------------------------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: 3.6, seed: 77, wind: [0.94, 0.34], box: { w: 70, d: 70, h: 14 } });
@@ -395,6 +502,14 @@ life.puffs({ at: [[BAKERY[0] + 1.0, 4.6, BAKERY[1]]], perEmitter: 3, life: 5, ri
 life.setNight(0.55);
 life.reset(H.target);
 H.onStep((t, dt) => {
+  const tramT = Math.min(1, Math.max(0, (t - 0.9) / 7.0));
+  const tramE = 1 - Math.pow(1 - tramT, 3.1);           // ease-out travel: enters fast, brakes into the stop
+  const tz = 33 + (-6.5 - 33) * tramE;
+  const tx = streetX(tz);
+  const tz2 = tz - 0.8, tx2 = streetX(tz2);
+  tram.position.set(tx, 0.05, tz);
+  tram.rotation.y = Math.atan2(tx - tx2, tz - tz2);
+  tram.visible = t >= 0.9;
   const e = (() => { const tt = smooth(1.1, 6.3, t); return tt * tt * (3 - 2 * tt); })();
   train.position.x = train.userData.x0 + (train.userData.xStop - train.userData.x0) * e;
   train.visible = t >= 0.85;                     // it enters frame-right only once the world stands
@@ -409,8 +524,8 @@ const cam = (t) => {
   const u = glide(t);
   const tt = smooth(1.1, 6.3, t);                 // the S-Bahn's own progress into Alexanderplatz (0 until it enters)
   const e = tt * tt * (3 - 2 * tt);               // ease-in-out travel
-  const azim = -0.02 - 0.34 * e + 0.02 * u, dist = 62 - 14 * e, pitch = 31 - 6.5 * e;
-  const tgt = [8 - 12.5 * e, 4.0 + 2.6 * e, -8 - 9 * e];
+  const azim = -0.02 - 0.28 * e + 0.02 * u, dist = 70 - 16 * e, pitch = 30 - 5.5 * e;
+  const tgt = [8 - 8.5 * e, 4.0 + 2.8 * e, -8 - 9 * e];
   return { tgt, yaw: azim, dist, pitchDeg: pitch, pos: polarCameraPos({ target: tgt, azim, pitchDeg: pitch, dist, time: t }) };
 };
 const check = checkContinuity(cam, { duration: 8, fps: 60 });
