@@ -229,7 +229,7 @@ upperShaft.position.set(0, 9.4, 0);
 const diskPts = Array.from({ length: 26 }, (_, i) => { const a = i / 26 * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; });
 // collar between shaft and sphere: three dark plates
 const collar = extrudedLayerStack(diskPts, { layers: [
-  { depth: 0.16, color: '#6e6a60', z: 0 }, { depth: 0.2, color: '#45423a', z: 0.16 }, { depth: 0.16, color: '#6e6a60', z: 0.36 },
+  { depth: 0.16, color: '#8a867c', z: 0 }, { depth: 0.2, color: '#5d594f', z: 0.16 }, { depth: 0.16, color: '#8a867c', z: 0.36 },
 ], bevel: 0.015, seed: 73 });
 collar.scale.set(1.18, 1.18, 0.75);
 collar.position.set(0, 8.5, 0);
@@ -762,6 +762,16 @@ for (let i = 0; i < 34; i++) tSpots.push([12.4 + (i % 5) * 2.9 + (rng100() - 0.5
 for (let i = 0; i < 26; i++) tSpots.push([-25 + i * 2.1 + (rng100() - 0.5) * 1.5, -30 - (i % 4) * 2.4 + (rng100() - 0.5) * 1.2, rng100() * Math.PI, 0.85 + rng100() * 0.7]);
 for (let i = 0; i < 26; i++) tSpots.push([-8 + i * 1.75 + (rng100() - 0.5) * 1.1, -36 - (i % 3) * 2.0 + (rng100() - 0.5) * 1.1, rng100() * Math.PI, 0.9 + rng100() * 0.65]);
 scatter(bareTrees, tSpots);
+// far forest — 1,600 trees pressed against the horizon behind the roofs
+const farTreeMat = new H.THREE.MeshStandardMaterial({ map: seasonTreeTex[0], alphaTest: 0.3, side: H.THREE.DoubleSide, roughness: 0.95, color: new H.THREE.Color(0.74, 0.74, 0.8) });
+const farTrees = new H.THREE.InstancedMesh(bareTreeGeo, farTreeMat, 1600);
+const fSpots = [];
+const frng = P2.rng(883);
+for (let i = 0; i < 520; i++) fSpots.push([-52 + frng() * 104, -44 - frng() * 14, frng() * Math.PI, 0.68 + frng() * 0.85]);
+for (let i = 0; i < 340; i++) fSpots.push([-34 - frng() * 17, -12 - frng() * 38, frng() * Math.PI, 0.78 + frng() * 0.9]);
+for (let i = 0; i < 340; i++) fSpots.push([34 + frng() * 17, -12 - frng() * 38, frng() * Math.PI, 0.78 + frng() * 0.9]);
+for (let i = 0; i < 400; i++) fSpots.push([-58 + frng() * 116, -100 - frng() * 16, frng() * Math.PI, 0.72 + frng() * 0.85]);
+scatter(farTrees, fSpots);
 // the morning crowd: torn-silhouette pedestrians on the plaza and the approach
 const pedGeo = new H.THREE.PlaneGeometry(0.36, 0.94); pedGeo.translate(0, 0.47, 0);
 const pedTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const gg = c.getContext('2d');
@@ -782,11 +792,11 @@ const shrubTex = (() => { const c = document.createElement('canvas'); c.width = 
   const rr = P2.rng(133); for (let i = 0; i < 46; i++) { gg.strokeStyle = ['#2e4030', '#3a5040', '#243428'][Math.floor(rr() * 3)]; gg.lineWidth = 2.6 + rr() * 2.6; const x = 8 + rr() * 80, y = 60 - rr() * 12; gg.beginPath(); gg.moveTo(x, y); gg.quadraticCurveTo(x + (rr() - 0.5) * 14, y - 14 - rr() * 22, x + (rr() - 0.5) * 20, y - 22 - rr() * 26); gg.stroke(); }
   const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; })();
 const shrubMat = new H.THREE.MeshStandardMaterial({ map: shrubTex, alphaTest: 0.25, side: H.THREE.DoubleSide, roughness: 0.9 });
-const shrubs = new H.THREE.InstancedMesh(shrubGeo, shrubMat, 34);
+const shrubs = new H.THREE.InstancedMesh(shrubGeo, shrubMat, 240);
 const shSpots = [];
-for (let i = 0; i < 12; i++) shSpots.push([-6.9 + (rng100() - 0.5) * 0.6, 22 - i * 4.4 + (rng100() - 0.5) * 1.6, rng100() * Math.PI, 0.7 + rng100() * 0.6]);
-for (let i = 0; i < 12; i++) shSpots.push([6.9 + (rng100() - 0.5) * 0.6, 25 - i * 4.6 + (rng100() - 0.5) * 1.6, rng100() * Math.PI, 0.7 + rng100() * 0.6]);
-for (let i = 0; i < 10; i++) shSpots.push([-9 + i * 2.1 + (rng100() - 0.5) * 0.8, -84 + (rng100() - 0.5) * 3, rng100() * Math.PI, 0.8 + rng100() * 0.7]);
+for (let i = 0; i < 84; i++) shSpots.push([-6.9 + (rng100() - 0.5) * 0.7, 30 - i * 1.35 + (rng100() - 0.5) * 1.7, rng100() * Math.PI, 0.7 + rng100() * 0.6]);
+for (let i = 0; i < 84; i++) shSpots.push([6.9 + (rng100() - 0.5) * 0.7, 33 - i * 1.4 + (rng100() - 0.5) * 1.7, rng100() * Math.PI, 0.7 + rng100() * 0.6]);
+for (let i = 0; i < 72; i++) shSpots.push([-24 + i * 0.7 + (rng100() - 0.5) * 1.2, -84 + (rng100() - 0.5) * 6, rng100() * Math.PI, 0.8 + rng100() * 0.7]);
 scatter(shrubs, shSpots);
 // grass tufts spiking through the kerb joints
 const tuftGeo = new H.THREE.PlaneGeometry(0.32, 0.3); tuftGeo.translate(0, 0.14, 0);
@@ -794,10 +804,10 @@ const tuftTex = (() => { const c = document.createElement('canvas'); c.width = 4
   const rr = P2.rng(139); for (let i = 0; i < 15; i++) { gg.strokeStyle = ['#5d7046', '#6e8252', '#46563a'][Math.floor(rr() * 3)]; gg.lineWidth = 1.6; const x = 24 + (rr() - 0.5) * 30; gg.beginPath(); gg.moveTo(x, 42); gg.quadraticCurveTo(x + (rr() - 0.5) * 10, 22, x + (rr() - 0.5) * 16, 4 + rr() * 10); gg.stroke(); }
   const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; })();
 const tuftMat = new H.THREE.MeshStandardMaterial({ map: tuftTex, alphaTest: 0.25, side: H.THREE.DoubleSide, roughness: 0.9 });
-const tufts = new H.THREE.InstancedMesh(tuftGeo, tuftMat, 46);
+const tufts = new H.THREE.InstancedMesh(tuftGeo, tuftMat, 380);
 const tuSpots = [];
-for (let i = 0; i < 23; i++) tuSpots.push([streetX(24 - i * 2.1) + 6.55 + (rng100() - 0.5) * 0.7, 24 - i * 2.1, rng100() * Math.PI, 0.7 + rng100() * 0.7]);
-for (let i = 0; i < 23; i++) tuSpots.push([streetX(24 - i * 2.1) - 6.55 + (rng100() - 0.5) * 0.7, 24 - i * 2.1, rng100() * Math.PI, 0.7 + rng100() * 0.7]);
+for (let i = 0; i < 190; i++) tuSpots.push([streetX(26 - i * 0.31) + 6.55 + (rng100() - 0.5) * 0.8, 26 - i * 0.31, rng100() * Math.PI, 0.7 + rng100() * 0.8]);
+for (let i = 0; i < 190; i++) tuSpots.push([streetX(26 - i * 0.31) - 6.55 + (rng100() - 0.5) * 0.8, 26 - i * 0.31, rng100() * Math.PI, 0.7 + rng100() * 0.8]);
 scatter(tufts, tuSpots);
 // flower cards — the bakery window box + plaza planters, in market-day colours
 const flowerGeo = new H.THREE.PlaneGeometry(0.52, 0.4); flowerGeo.translate(0, 0.19, 0);
@@ -820,6 +830,18 @@ const plSpots = [];
 for (let i = 0; i < 4; i++) plSpots.push([BAKERY[0] + 0.9 + (i - 1.5) * 0.7, BAKERY[1] + 1.3, 0, 1]);
 for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; plSpots.push([TOWER[0] + Math.cos(a) * 8.1, TOWER[1] + 3.4 + Math.sin(a) * 4.9, a, 1]); }
 scatter(planters, plSpots);
+
+// reeds on both Spree banks — instanced blades in the shallows
+const reedGeo = new H.THREE.PlaneGeometry(0.24, 1.2); reedGeo.translate(0, 0.58, 0);
+const reedTex = (() => { const c = document.createElement('canvas'); c.width = 48; c.height = 96; const gg = c.getContext('2d');
+  const rr = P2.rng(151); for (let i = 0; i < 16; i++) { gg.strokeStyle = ['#2e3a30', '#3a4838', '#243028'][Math.floor(rr() * 3)]; gg.lineWidth = 1.8 + rr(); const x = 24 + (rr() - 0.5) * 34; gg.beginPath(); gg.moveTo(x, 94); gg.quadraticCurveTo(x + (rr() - 0.5) * 6, 46, x + (rr() - 0.5) * 12, 3 + rr() * 14); gg.stroke(); }
+  const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; })();
+const reedMat = new H.THREE.MeshStandardMaterial({ map: reedTex, alphaTest: 0.25, side: H.THREE.DoubleSide, roughness: 0.9 });
+const reeds = new H.THREE.InstancedMesh(reedGeo, reedMat, 220);
+const rSpots = [];
+for (let i = 0; i < 110; i++) rSpots.push([-52 + i * 0.96 + (rng100() - 0.5) * 0.8, -93.6 + (rng100() - 0.5) * 1.4, rng100() * Math.PI, 0.75 + rng100() * 0.6]);
+for (let i = 0; i < 110; i++) rSpots.push([-52 + i * 0.96 + (rng100() - 0.5) * 0.8, -97 + (rng100() - 0.5) * 1.6, rng100() * Math.PI, 0.75 + rng100() * 0.6]);
+scatter(reeds, rSpots);
 
 // catenary poles along the viaduct, instanced
 const poleGeo = new H.THREE.BoxGeometry(0.07, 2.4, 0.07); poleGeo.translate(0, 1.2 + VIADUCT_Y, 0);
@@ -999,7 +1021,7 @@ H.onStep((t, dt) => {
   train.visible = t >= 1.6;                      // it enters frame-right only once the world stands
   // the season turns with the ride
   const phase = phaseAt(t);
-  if (phase !== treeSeason) { treeSeason = phase; bareTrees.material.map = seasonTreeTex[phase]; bareTrees.material.needsUpdate = true; }
+  if (phase !== treeSeason) { treeSeason = phase; bareTrees.material.map = seasonTreeTex[phase]; farTreeMat.map = seasonTreeTex[phase]; bareTrees.material.needsUpdate = true; farTreeMat.needsUpdate = true; }
   const grade = gradeAt(t);
   for (const m of gradedMats) m.color.copy(m.userData.__seasonBase).multiply(grade);
   // the return service: another pair of lights exits to the right as the dawn comes up
