@@ -67,7 +67,7 @@ const SLAB_A = [-17, -4], SLAB_B = [19, 0], BAKERY = [12, 6];
 
 const MOODS = {
   predawn: { key: '#9aa0c8', ki: 2.35, dir: [-0.55, 0.42, 0.55], fill: '#7c759f', fi: 1.6, sky: '#565e8c', skyG: '#262443', si: 1.1, leak: '#2e2a4e', wrap: 0.5, glow: 1.3, lamp: 5.6,
-    post: { exposure: 0.95, tint: [0.96, 0.97, 1.06], saturation: 0.9, haze: '#2e2c50', hazeStart: 12, hazeEnd: 70, hazeAmount: 0.6, vignette: 0.22, vignetteColor: '#0a081c', shadowTint: '#121a3c', shadowLift: 0.04 } },
+    post: { exposure: 0.95, tint: [0.96, 0.97, 1.06], saturation: 0.9, haze: '#4a4468', hazeStart: 16, hazeEnd: 78, hazeAmount: 0.35, vignette: 0.22, vignetteColor: '#0a081c', shadowTint: '#121a3c', shadowLift: 0.04 } },
   dawn: { key: '#ffc38a', ki: 2.8, dir: [-0.78, 0.34, 0.5], fill: '#cbb2bd', fi: 0.9, sky: '#ffe0c0', skyG: '#6f5c58', si: 0.42, leak: '#8f5a40', wrap: 0.3, glow: 0.32, lamp: 0.0,
     post: { exposure: 0.9, tint: [1.03, 1.0, 0.97], saturation: 1.0, haze: '#e6cbb2', hazeStart: 24, hazeEnd: 90, hazeAmount: 0.2, vignette: 0.15, vignetteColor: '#181010', shadowTint: '#3a2c48' } },
 };
@@ -155,23 +155,21 @@ const oct = (r, rot = 0) => Array.from({ length: 8 }, (_, i) => { const a = rot 
 const shaftWallPaint = (P) => {
   const { g, box, U } = P, r = P2.rng(913);
   const grad = g.createLinearGradient(box.x0, 0, box.x1, 0);
-  grad.addColorStop(0, '#a89f92'); grad.addColorStop(0.4, '#ece7d9'); grad.addColorStop(0.6, '#dcd7c9'); grad.addColorStop(1, '#a89f92');
+  grad.addColorStop(0, '#b7b0a4'); grad.addColorStop(0.4, '#f0ebe0'); grad.addColorStop(0.6, '#e2ddd0'); grad.addColorStop(1, '#b7b0a4');
   g.fillStyle = grad; g.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, box.h + 2);
   P.layer((gg) => {
-    gg.fillStyle = P2.rgba(C.ink, 0.22);                       // horizontal plate seams, every ~0.55
-    for (let y = box.y0 + U * 0.4; y < box.y1 - U * 0.2; y += U * 0.55) gg.fillRect(box.x0 - 1, y, box.w + 2, U * 0.1);
-    gg.fillStyle = P2.rgba(C.ink, 0.2);                       // vertical panel ribs
+    gg.fillStyle = P2.rgba(C.ink, 0.13);                       // horizontal plate seams, every ~0.55
+    for (let y = box.y0 + U * 0.35; y < box.y1 - U * 0.2; y += U * 0.72) gg.fillRect(box.x0 - 1, y, box.w + 2, U * 0.08);
+    gg.fillStyle = P2.rgba(C.ink, 0.12);                       // vertical panel ribs
     for (let x = box.x0 + box.w * 0.17; x < box.x1; x += box.w * 0.33) gg.fillRect(x, box.y0 - 1, U * 0.08, box.h + 2);
   }, '#ded9cc', { lip: 0.3, depth: 0.3 });
   const lit = [];
   P.draw((gg) => {                                            // sparse service panes, a few lit
     gg.fillStyle = '#33291f';
-    const rows = Math.floor(box.h / (U * 1.05));
+    const rows = Math.floor(box.h / (U * 1.4));
     for (let j = 1; j <= rows; j++) {
-      for (const fx of [0.3, 0.5, 0.7]) {
-        gg.fillRect(box.x0 + box.w * fx - U * 0.13, box.y0 + j * U * 1.05, U * 0.26, U * 0.36);
-        if (r() < 0.055) lit.push([box.x0 + box.w * fx - U * 0.17, box.y0 + j * U * 1.05, U * 0.34, U * 0.4]);
-      }
+      gg.fillRect(box.x0 + box.w * 0.5 - U * 0.08, box.y0 + j * U * 1.4, U * 0.16, U * 0.2);
+      if (r() < 0.07) lit.push([box.x0 + box.w * 0.5 - U * 0.08, box.y0 + j * U * 1.4, U * 0.16, U * 0.2]);
     }
   });
   P.layer((gg) => { gg.fillStyle = '#ffd08a'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); }, '#ffd08a', { lip: 0.6, depth: 0.5, shadow: 0 });
@@ -260,10 +258,15 @@ domHandle.group.add(dome);
 // ---- 3. the far skyline: stepped tenement silhouettes, low and muted, closing the top of the frame -----------------
 const skylinePaint = (P, base) => { P.gradient(base, P2.shade(base, -0.3), 0.35); P.felt(0.12); };
 const skyline = [
-  { pts: [[-4, 0], [4, 0], [4, 2.6], [2.2, 2.6], [2.2, 3.6], [-1.2, 3.6], [-1.2, 2.6], [-4, 2.6]], x: -16, z: -32, c: '#7a6d64', yaw: 0.35 },
-  { pts: [[-3.4, 0], [3.4, 0], [3.4, 1.9], [1.1, 1.9], [1.1, 2.9], [-2.6, 2.9], [-2.6, 1.9], [-3.4, 1.9]], x: -8.5, z: -34, c: '#70635b', yaw: 0.15 },
-  { pts: [[-4.6, 0], [4.6, 0], [4.6, 3.2], [2.8, 3.2], [2.8, 4.3], [0.4, 4.3], [0.4, 3.2], [-2.2, 3.2], [-2.2, 2.1], [-4.6, 2.1]], x: 7.5, z: -33, c: '#7a6d64', yaw: -0.2 },
-  { pts: [[-3, 0], [3, 0], [3, 2.2], [0.8, 2.2], [0.8, 3.1], [-3, 3.1]], x: 17, z: -31, c: '#6a5e56', yaw: -0.4 },
+  { pts: [[-4, 0], [4, 0], [4, 2.6], [2.2, 2.6], [2.2, 3.6], [-1.2, 3.6], [-1.2, 2.6], [-4, 2.6]], x: -16, z: -32, c: '#8f8378', yaw: 0.35 },
+  { pts: [[-3.4, 0], [3.4, 0], [3.4, 1.9], [1.1, 1.9], [1.1, 2.9], [-2.6, 2.9], [-2.6, 1.9], [-3.4, 1.9]], x: -8.5, z: -34, c: '#857a70', yaw: 0.15 },
+  { pts: [[-4.6, 0], [4.6, 0], [4.6, 3.2], [2.8, 3.2], [2.8, 4.3], [0.4, 4.3], [0.4, 3.2], [-2.2, 3.2], [-2.2, 2.1], [-4.6, 2.1]], x: 7.5, z: -33, c: '#8f8378', yaw: -0.2 },
+  { pts: [[-3, 0], [3, 0], [3, 2.2], [0.8, 2.2], [0.8, 3.1], [-3, 3.1]], x: 17, z: -31, c: '#7d7167', yaw: -0.4 },
+  { pts: [[-5.5, 0], [5.5, 0], [5.5, 3.4], [0, 5.6], [-5.5, 3.4]], x: -26, z: -40, c: '#6f665d', yaw: 0.5 },
+  { pts: [[-4.2, 0], [4.2, 0], [4.2, 2.4], [1.8, 3.6], [-4.2, 2.4]], x: -13, z: -42, c: '#675e56', yaw: 0.25 },
+  { pts: [[-4.8, 0], [4.8, 0], [4.8, 2.8], [3, 2.8], [3, 3.9], [-1.5, 3.9], [-1.5, 2.8], [-4.8, 2.8]], x: 1, z: -44, c: '#6f665d', yaw: -0.1 },
+  { pts: [[-5, 0], [5, 0], [5, 3.1], [0, 4.6], [-5, 3.1]], x: 15, z: -42, c: '#675e56', yaw: -0.3 },
+  { pts: [[-3.8, 0], [3.8, 0], [3.8, 2.1], [0.6, 3.2], [-3.8, 2.1]], x: 27, z: -40, c: '#6f665d', yaw: -0.45 },
 ];
 for (const s2 of skyline) H.popup(s2.pts, (P) => skylinePaint(P, s2.c), { x: s2.x, z: s2.z, yaw: s2.yaw, res: 0.5 });
 
@@ -279,7 +282,7 @@ const churchPaint = (P) => {
   inner(P, C.brick, 0.25);
 };
 const churchHandle = H.popup([[-1.75, 0], [1.75, 0], [1.75, 6.3], [0, 7.4], [-1.75, 6.3]], churchPaint, { x: CHURCH[0], z: CHURCH[1], cross: true, yaw: 0.15 });
-const churchSpire = makeCard([[-1.05, 0], [1.05, 0], [0, 3.0]], { paint: (P) => { P.gradient('#3a3430', '#221d1a', 0.4); }, seed: 42, folds: [], paper: H.paper });
+const churchSpire = makeCard([[-1.05, 0], [1.05, 0], [0, 3.0]], { paint: (P) => { P.gradient('#57504a', '#38332e', 0.4); }, seed: 42, folds: [], paper: H.paper });
 churchSpire.position.set(0, 7.3, 0);
 churchHandle.group.add(churchSpire);
 
@@ -334,13 +337,69 @@ bakery.group.add(chimney);
 const fgLamp = H.popup([[-0.24, 0], [0.24, 0], [0.24, 3.8], [-0.24, 3.8]], lampPaint, { x: 16.5, z: 31, yaw: -0.4, res: 0.6 });
 H.glowing(fgLamp.group);
 
+// ---- 9. the Stadtbahn viaduct: an arch row crossing the Spree, and the S3 into Alexanderplatz --------------------
+// deck + piers rise with the page; the train itself obeys its own schedule and is hidden until the world stands.
+const VIADUCT_Y = 2.3, TRAIN_Y = 3.0;   // deck top 2.8; train floor 3.0
+const pierPaint = (P) => { P.gradient('#d8d0bc', '#a89f92', 0.4); P.felt(0.1); };
+for (const px of [26, 19, 12, 5, -2]) {
+  const arch = makeCard([[-1.5, 0], [1.5, 0], [1.5, VIADUCT_Y + 0.5], [0.75, VIADUCT_Y + 0.5], [0.75, VIADUCT_Y - 1.1], [-0.75, VIADUCT_Y - 1.1], [-0.75, VIADUCT_Y + 0.5], [-1.5, VIADUCT_Y + 0.5]], { paint: pierPaint, seed: 201 + px, folds: [], paper: H.paper, res: 0.6 });
+  arch.position.set(px, 0, -17);
+  H.popup(null, null, { node: arch, height: VIADUCT_Y + 0.5, x: px, z: -17 });
+}
+const deckNode = boxFold({ w: 64, wallH: 0.55, roofH: 0.12, seed: 209, paper: H.paper, paints: {
+  front: (P) => { P.gradient('#d8d0bc', '#a89f92', 0.4); P.marks('hatch', { color: '#241f19', alpha: 0.22, size: 0.3, angle: 0 }); },
+  gable: (P) => { P.gradient('#b8b0a2', '#7d7568', 0.4); }, roof: (P) => { P.gradient('#c4bcae', '#8f887c', 0.4); },
+} });
+deckNode.position.set(0, VIADUCT_Y, 0);          // local y: it rides the hinge up with the page
+H.popup(null, null, { node: deckNode, height: VIADUCT_Y + 0.55, x: 6, z: -17 });
+// the S3: cream car, red front mask, yellow band, lit windows, destination blind reads Alexanderplatz
+const carPaint = (isFront) => (P) => {
+  const { g, box, U } = P, r = P2.rng(isFront ? 301 : 302);
+  P.gradient('#e8e2d0', '#c9c2b0', 0.4);
+  P.layer((gg) => {
+    gg.fillStyle = C.towerBand; gg.fillRect(box.x0 - 1, box.y1 - U * 0.5, box.w + 2, U * 0.24);   // yellow band low
+    gg.fillStyle = '#2b2224';
+    const cols = 4;
+    for (let i = 0; i < cols; i++) { const x = box.x0 + box.w * (0.1 + i * 0.24); gg.beginPath(); gg.arc(x, box.y0 + box.h * 0.28, U * 0.22, Math.PI, 0); gg.fill(); gg.fillRect(x - U * 0.22, box.y0 + box.h * 0.28, U * 0.44, U * 0.28); }
+  }, '#e8e2d0', { lip: 0.3, depth: 0.3 });
+  const lit = [];
+  P.draw((gg) => { const cols = 4; for (let i = 0; i < cols; i++) { if (r() < 0.5) { const x = box.x0 + box.w * (0.1 + i * 0.24); lit.push([x - U * 0.18, box.y0 + box.h * 0.28 - U * 0.02, U * 0.36, U * 0.44]); gg.fillStyle = '#ffd08a'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); } } });
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff';
+    for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); });
+  inner(P, '#c9c2b0', 0.2);
+};
+const car = (seed, isFront) => boxFold({ w: 3.1, wallH: 1.45, roofH: 0.16, seed, paper: H.paper, paints: {
+  front: carPaint(isFront), gable: (P) => { const { g, box, U } = P; P.gradient('#e8e2d0', '#c9c2b0', 0.4);
+    g.fillStyle = '#a33024'; g.fillRect(box.x0 - 1, box.y0 + box.h * 0.52, box.w + 2, box.h * 0.38);   // red mask
+    g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(box.x0 + box.w * 0.28, box.y0 + box.h * 0.73, U * 0.1, 0, 7); g.fill(); g.beginPath(); g.arc(box.x0 + box.w * 0.72, box.y0 + box.h * 0.73, U * 0.1, 0, 7); g.fill();   // headlight pair
+    g.fillStyle = '#1a1512'; const bandY = box.y0 + box.h * 0.575, bandH = box.h * 0.115; g.fillRect(box.x0 + box.w * 0.07, bandY, box.w * 0.86, bandH);
+    g.fillStyle = '#ffd9a0'; g.font = `700 ${Math.floor(bandH * 0.8)}px 'Arial',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ALEXANDERPLATZ', box.x0 + box.w / 2, bandY + bandH * 0.55);
+    P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff';
+      gg.beginPath(); gg.arc(box.x0 + box.w * 0.28, box.y0 + box.h * 0.73, U * 0.1, 0, 7); gg.fill(); gg.beginPath(); gg.arc(box.x0 + box.w * 0.72, box.y0 + box.h * 0.73, U * 0.1, 0, 7); gg.fill();
+      gg.fillRect(box.x0 + box.w * 0.07, box.y0 + box.h * 0.575, box.w * 0.86, box.h * 0.115); }); },
+  roof: (P) => { P.gradient('#57534a', '#3a3730', 0.5); },
+} });
+const train = new H.THREE.Group();
+const carA = car(303, true); carA.position.x = 0;
+const carB = car(304, false); carB.position.x = 3.35;
+train.add(carA, carB);
+train.position.set(30, TRAIN_Y, -17);
+train.userData.x0 = 30; train.userData.xStop = -1.2;   // enters from frame-right, halts before the tower
+H.scene.add(train);   // rises with the world is impossible mid-route: hidden until it stands
+H.glowing(carA); H.glowing(carB);
+
 // ---- the world's own life: one bird flock, bakery smoke ----------------------------------------------------------------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: 3.6, seed: 77, wind: [0.94, 0.34], box: { w: 70, d: 70, h: 14 } });
 life.flock({ size: 6, every: 16, cross: 9, height: 5.4, span: 95, wing: 0.38, colors: ['#efe6d6', '#d8cbb8'] });
 life.puffs({ at: [[BAKERY[0] + 1.0, 4.6, BAKERY[1]]], perEmitter: 3, life: 5, rise: 0.5, size: [0.24, 0.52], colors: ['#e8ddcc', '#d9cdbd'] });
 life.setNight(0.55);
 life.reset(H.target);
-H.onStep((t, dt) => life.update(dt, H.target));
+H.onStep((t, dt) => {
+  const e = (() => { const tt = smooth(1.1, 6.3, t); return tt * tt * (3 - 2 * tt); })();
+  train.position.x = train.userData.x0 + (train.userData.xStop - train.userData.x0) * e;
+  train.visible = t >= 0.85;                     // it enters frame-right only once the world stands
+  life.update(dt, H.target);
+});
 H.onRestart(() => life.reset(H.target));
 
 // ---- the film: one committed dolly-in and rise, pre-dawn into first light ----------------------------------------------
@@ -348,8 +407,10 @@ const glide = glideSchedule({ duration: 8, fps: 60, holdStart: 0.5, easeIn: 1.1,
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const cam = (t) => {
   const u = glide(t);
-  const azim = -0.3 + 0.24 * u, dist = 68 - 11 * u, pitch = 40 - 3.5 * u;
-  const tgt = [2 - 4.2 * u, 5.2 + 2.6 * u, -2 - 13 * u];
+  const tt = smooth(1.1, 6.3, t);                 // the S-Bahn's own progress into Alexanderplatz (0 until it enters)
+  const e = tt * tt * (3 - 2 * tt);               // ease-in-out travel
+  const azim = -0.02 - 0.34 * e + 0.02 * u, dist = 62 - 14 * e, pitch = 31 - 6.5 * e;
+  const tgt = [8 - 12.5 * e, 4.0 + 2.6 * e, -8 - 9 * e];
   return { tgt, yaw: azim, dist, pitchDeg: pitch, pos: polarCameraPos({ target: tgt, azim, pitchDeg: pitch, dist, time: t }) };
 };
 const check = checkContinuity(cam, { duration: 8, fps: 60 });
