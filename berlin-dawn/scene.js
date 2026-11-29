@@ -40,6 +40,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, crossCard, boxFold, prismFold, extrudedLayerStack } from 'papercraft/lib/paperkit-3d.js';
 import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness } from './harness.js';
+import { renderScoreOffline } from 'papercraft/lib/paper-music.js';
 import { glideSchedule, polarCameraPos, checkContinuity } from 'papercraft/lib/paper-motion.js';
 
 const C = {
@@ -293,4 +294,18 @@ H.setCameraController((t, dt, ctx) => {
   H.mixMood('predawn', 'dawn', smooth(0.2, 0.88, glide(t)));
 });
 H.cue(0.3, () => H.setOpen(true));
+
+// the score: two bars of felt piano over the dawn (Fmaj7 -> Am, a slow rise, C major world, 66 bpm)
+const SCORE = {
+  bpm: 66, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.4, startOffset: 0.1, fadeIn: 0.8, fadeOut: 1.4,
+  bars: [
+    { beats: 4, chord: [29, 45, 48, 52],   // F A C F (bass first, broken upward)
+      bass: [[0, 29, 0.34], [1, 33, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 33, 0.16]],
+      melody: [[0, 67, 0.3], [1.5, 69, 0.27], [3, 72, 0.24]] },
+    { beats: 4, chord: [28, 45, 48, 55],   // E leading into Am (the breath before arrival)
+      bass: [[0, 28, 0.32], [1, 31, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 31, 0.16]],
+      melody: [[0, 69, 0.26], [2, 72, 0.23], [3, 76, 0.18]] },
+  ],
+};
+H.setMusicRenderer((sec, sr, from) => renderScoreOffline(SCORE, sec, { sampleRate: sr, from }));
 H.start();
