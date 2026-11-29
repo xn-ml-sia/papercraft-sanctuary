@@ -994,6 +994,58 @@ sweep.rotation.z = Math.atan2(-24 - -17, 0 - train.userData.x0) + 0;   // aligne
 sweep.position.set(0, 0.03, -19.5);
 H.scene.add(sweep);
 
+// ---- the spring wave: paper accents pinned along the line — each springs up as the S3 passes ─────────────────────────
+const waveSprings = [];
+const spring = (mesh, x) => { mesh.visible = false; mesh.scale.setScalar(0.001); H.scene.add(mesh); waveSprings.push({ mesh, x }); };
+const easeOutBack = (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const printCardTex = (lines) => {  // stencil poster print — dark board, ivory stencil, small so it stays a texture not a billboard
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const gg = c.getContext('2d');
+  const grd = gg.createLinearGradient(0, 0, 0, 128); grd.addColorStop(0, '#33291f'); grd.addColorStop(1, '#241c14');
+  gg.fillStyle = grd; gg.fillRect(0, 0, 256, 128);
+  gg.strokeStyle = 'rgba(240,230,210,.28)'; gg.lineWidth = 3; gg.strokeRect(6, 6, 244, 116);
+  gg.fillStyle = '#efe6d2'; gg.textAlign = 'center'; gg.textBaseline = 'middle';
+  gg.font = "900 44px 'Arial Black',Arial,sans-serif"; gg.fillText(lines[0], 128, lines[1] ? 44 : 64);
+  if (lines[1]) { gg.fillStyle = '#c8b878'; gg.font = "600 30px 'Arial',sans-serif"; gg.fillText(lines[1], 128, 92); }
+  const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; };
+const adCard = (lines, x, z, w, h) => {
+  const m = new H.THREE.Mesh(new H.THREE.PlaneGeometry(w, h), new H.THREE.MeshBasicMaterial({ map: printCardTex(lines), transparent: false }));
+  m.position.set(x, VIADUCT_Y + 0.1 + h / 2, z); H.scene.add(m); spring(m, x); };
+adCard(['OSTGUT', 'HAFEN'], 23.6, -16.5, 2.6, 1.3);
+adCard(['KONSUM', 'LEBENSMITTEL'], 17.9, -16.5, 2.4, 1.2);
+adCard(['SPREEWERK', 'BERLIN-OST'], 12.3, -16.5, 2.6, 1.3);
+// the water tower behind the line — Berlin-Ost's fat-legged standby
+{
+  const legMat = new H.THREE.MeshStandardMaterial({ color: '#332e29', roughness: 0.7 });
+  const tankMat = new H.THREE.MeshStandardMaterial({ color: '#4a463e', roughness: 0.6, metalness: 0.3 });
+  const g = new H.THREE.Group();
+  for (const [lx, lz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) {
+    const leg = new H.THREE.Mesh(new H.THREE.BoxGeometry(0.16, 1.7, 0.16), legMat); leg.position.set(lx, 0.85, lz); g.add(leg);
+  }
+  const tank = new H.THREE.Mesh(new H.THREE.CylinderGeometry(0.95, 0.95, 1.5, 10), tankMat); tank.position.y = 2.35; g.add(tank);
+  const cap = new H.THREE.Mesh(new H.THREE.CylinderGeometry(0.1, 0.95, 0.5, 10), legMat); cap.position.y = 3.32; g.add(cap);
+  g.position.set(21.8, 0, -23.5); H.scene.add(g); spring(g, 21.8);
+}
+// the BERLIN OST banner strung between two masts under the viaduct
+{
+  const mastMat = new H.THREE.MeshStandardMaterial({ color: '#2b2723', roughness: 0.6 });
+  const g = new H.THREE.Group();
+  for (const mx of [-2.6, 2.6]) { const mast = new H.THREE.Mesh(new H.THREE.CylinderGeometry(0.055, 0.075, 3.1, 6), mastMat); mast.position.set(mx, 1.55, 0); g.add(mast); }
+  const bannerTex = printCardTex(['BERLIN OST']);
+  const banner = new H.THREE.Mesh(new H.THREE.PlaneGeometry(4.6, 0.78), new H.THREE.MeshBasicMaterial({ map: bannerTex }));
+  banner.position.y = 2.35; g.add(banner);
+  g.position.set(6.4, 0, -12.6); g.rotation.y = 0.22; H.scene.add(g); spring(g, 8.6);
+}
+// a lineside semaphore that flips its arm as the S3 passes — drop to level, red to green
+const semaphore = (() => {
+  const g = new H.THREE.Group();
+  const mast = new H.THREE.Mesh(new H.THREE.CylinderGeometry(0.055, 0.075, 2.3, 6), new H.THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.55 })); mast.position.y = 1.15; g.add(mast);
+  const arm = new H.THREE.Mesh(new H.THREE.BoxGeometry(0.85, 0.14, 0.07), new H.THREE.MeshStandardMaterial({ color: '#a33024', roughness: 0.5, emissive: '#a33024', emissiveIntensity: 0.35 }));
+  arm.geometry.translate(0.36, 0, 0); arm.position.set(0, 2.02, 0); arm.rotation.z = 0.62; g.add(arm);
+  const lamp = new H.THREE.Mesh(new H.THREE.SphereGeometry(0.075, 8, 6), new H.THREE.MeshStandardMaterial({ color: '#2a0a08', emissive: '#ff2a1a', emissiveIntensity: 2.2 })); lamp.position.set(0.2, 2.14, 0); g.add(lamp);
+  g.position.set(9.3, 0, -14.6); H.scene.add(g);
+  return { g, arm, lamp, level: false };
+})();
+
 H.onStep((t, dt) => {
   const tramT = Math.min(1, Math.max(0, (t - 2.6) / 8.6));
   const tramE = 1 - Math.pow(1 - tramT, 3.1);           // ease-out travel: enters fast, brakes into the stop
@@ -1019,6 +1071,18 @@ H.onStep((t, dt) => {
   const e = (() => { const tt = smooth(1.6, 9.0, t); return tt * tt * (3 - 2 * tt); })();
   train.position.x = train.userData.x0 + (train.userData.xStop - train.userData.x0) * e;
   train.visible = t >= 1.6;                      // it enters frame-right only once the world stands
+  // the spring wave: accents along the line erupt as the heat of the headlamp reaches them
+  const trainX = train.position.x;
+  for (const w of waveSprings) {
+    const p = Math.min(1, Math.max(0, (trainX - (w.x - 4.2)) / 4.2));
+    if (p <= 0) continue;
+    w.mesh.visible = true;
+    w.mesh.scale.setScalar(Math.min(1.12, Math.max(0.001, easeOutBack(p))));
+  }
+  // semaphore: arm drops level + lamp red -> green as the S3 passes
+  const semP = Math.min(1, Math.max(0, (trainX - (9.3 - 3.4)) / 3.4));
+  semaphore.arm.rotation.z = 0.62 * (1 - semP * semP);
+  if (semP > 0.62 && !semaphore.level) { semaphore.level = true; semaphore.lamp.material.emissive.set('#2affa0'); semaphore.lamp.material.emissiveIntensity = 2.4; }
   // the season turns with the ride
   const phase = phaseAt(t);
   if (phase !== treeSeason) { treeSeason = phase; bareTrees.material.map = seasonTreeTex[phase]; farTreeMat.map = seasonTreeTex[phase]; bareTrees.material.needsUpdate = true; farTreeMat.needsUpdate = true; }
@@ -1057,12 +1121,20 @@ const phaseAt = (t) => t < 3.0 ? 0 : t < 5.8 ? 1 : t < 8.4 ? 2 : 3;   // winter 
 // ---- the film: one committed dolly-in and rise, pre-dawn into first light ----------------------------------------------
 const glide = glideSchedule({ duration: 20, fps: 60, holdStart: 0.6, easeIn: 2.6, easeOut: 4.3, holdEnd: 2.9 });
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
 const cam = (t) => {
   const u = glide(t);
-  const tt = smooth(1.6, 9.0, t);                 // the S-Bahn's own progress into Alexanderplatz (0 until it enters)
-  const e = tt * tt * (3 - 2 * tt);               // ease-in-out travel
-  const azim = -0.02 - 0.27 * e + 0.015 * u, dist = 97 - 17 * e, pitch = 32 - 6.5 * e;
-  const tgt = [9.0 - 10.0 * e, 3.8 + 2.7 * e, -6.5 - 8.5 * e];
+  const tk = smooth(1.6, 4.0, t);                 // 0 = establishing drift, 1 = locked onto the S3
+  // pose A — establishing: a held, grand wide of the approach
+  const aIt = glide(t);
+  const aTgt = [7.2 - 2.2 * aIt, 4.3 + 1.3 * aIt, -8.2 - 4.2 * aIt];
+  const aAzim = -0.06 - 0.1 * aIt, aDist = 31 - 5 * aIt, aPitch = 27 - 4.5 * aIt;
+  // pose B — locked lead-chase: camera ahead-east of the set looking back down the axis — the plaza behind her
+  const tX = train.visible ? train.position.x + 4.98 : 26 + 4.98;
+  const bTgt = [tX + 0.6, 2.75, -17.0];
+  const bAzim = 1.24, bDist = 18.5, bPitch = 11;
+  const tgt = [lerp(aTgt[0], bTgt[0], tk), lerp(aTgt[1], bTgt[1], tk), lerp(aTgt[2], bTgt[2], tk)];
+  const azim = lerp(aAzim, bAzim, tk), dist = lerp(aDist, bDist, tk), pitch = lerp(aPitch, bPitch, tk);
   return { tgt, yaw: azim, dist, pitchDeg: pitch, pos: polarCameraPos({ target: tgt, azim, pitchDeg: pitch, dist, time: t }) };
 };
 const check = checkContinuity(cam, { duration: 20, fps: 60 });
@@ -1071,7 +1143,7 @@ H.setCameraController((t, dt, ctx) => {
   const c = cam(t);
   ctx.target.set(...c.tgt); ctx.camera.position.set(...c.pos); ctx.camera.lookAt(ctx.target);
   ctx.fitShadow(ctx.lights, ctx.target);
-  ctx.setFocus(TOWER[0], 16.5, TOWER[1]);
+  ctx.setFocus(train.visible ? train.position.x + 4.98 : TOWER[0], train.visible ? 2.6 : 16.5, train.visible ? -17 : TOWER[1]);
   H.mixMood('predawn', 'dawn', smooth(0.25, 0.94, glide(t)));
 });
 H.cue(0.3, () => H.setOpen(true));
