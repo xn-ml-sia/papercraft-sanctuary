@@ -1295,7 +1295,8 @@ H.onStep((t) => {
   const tx = train.position.x;
   for (const h of riseHinges) {
     if (h.__waved) continue;
-    if (tx <= h.x + 4.0) { h.__waved = true; H.fold(h, true, 0.04 + waveJitter(h.id) * 0.34); }
+    const tr = 11.5 + waveJitter(h.id) * 3.5;   // flip stays just behind her tail — closest to the tracking lens, fully in frame
+    if (tx <= h.x - tr) { h.__waved = true; H.fold(h, true, 0.02 + waveJitter(h.id ^ 7) * 0.28); }
   }
   if (tx < 7.5 && !sweptWest) {   // she brakes: the western half of the page assembles under her approach
     sweptWest = true;
