@@ -404,73 +404,147 @@ for (const px of [26, 19, 12, 5, -2]) {
   arch.position.set(px, 0, -17);
   H.popup(null, null, { node: arch, height: VIADUCT_Y + 0.5, x: px, z: -17 });
 }
-const deckNode = boxFold({ w: 64, wallH: 0.55, roofH: 0.12, seed: 209, paper: H.paper, paints: {
+const deckNode = boxFold({ w: 78, wallH: 0.55, roofH: 0.12, seed: 209, paper: H.paper, paints: {
   front: (P) => { P.gradient('#d8d0bc', '#a89f92', 0.4); P.marks('hatch', { color: '#241f19', alpha: 0.22, size: 0.3, angle: 0 }); },
   gable: (P) => { P.gradient('#b8b0a2', '#7d7568', 0.4); }, roof: (P) => { P.gradient('#c4bcae', '#8f887c', 0.4); },
 } });
 deckNode.position.set(0, VIADUCT_Y, 0);          // local y: it rides the hinge up with the page
 H.popup(null, null, { node: deckNode, height: VIADUCT_Y + 0.55, x: 6, z: -17 });
-// the S3: cream car, red front mask, yellow band, lit windows, destination blind reads Alexanderplatz
-const carPaint = (isFront) => (P) => {
-  const { g, box, U } = P, r = P2.rng(isFront ? 301 : 302);
-  P.gradient('#e8e2d0', '#c9c2b0', 0.4);
+// ---- the S3, rebuilt from scratch: a three-car Altbau Viertelzug — ivory body, brick-red skirt, green S roundel ──────
+const s3SidePaint = (seed) => (P) => {
+  const { g, box, U } = P, r = P2.rng(seed);
+  P.gradient('#ece7d9', '#c6c0b0', 0.42);
   P.layer((gg) => {
-    gg.fillStyle = C.towerBand; gg.fillRect(box.x0 - 1, box.y1 - U * 0.34, box.w + 2, U * 0.16);   // yellow skirt
-    gg.fillStyle = '#2b2224'; gg.fillRect(box.x0 - 1, box.y1 - U * 0.1, box.w + 2, U * 0.1);        // bogie shadow line
-    gg.fillStyle = '#241f1a'; gg.fillRect(box.x0 - 1, box.y0 + U * 0.02, box.w + 2, U * 0.07);      // roofline trim
-    const cols = 6;
-    for (let i = 0; i < cols; i++) { const x = box.x0 + box.w * (0.06 + i * 0.155); gg.beginPath(); gg.arc(x, box.y0 + box.h * 0.3, U * 0.17, Math.PI, 0); gg.fill(); gg.fillRect(x - U * 0.17, box.y0 + box.h * 0.3, U * 0.34, U * 0.24); }
-  }, '#e8e2d0', { lip: 0.3, depth: 0.3 });
+    gg.fillStyle = '#8a2f22'; gg.fillRect(box.x0 - 1, box.y1 - U * 0.34, box.w + 2, U * 0.23);   // brick-red skirt
+    gg.fillStyle = '#2b2224'; gg.fillRect(box.x0 - 1, box.y1 - U * 0.085, box.w + 2, U * 0.085);   // bogie shadow line
+    gg.fillStyle = '#241f1a'; gg.fillRect(box.x0 - 1, box.y0 + U * 0.015, box.w + 2, U * 0.07);     // roofline trim
+    // eight arched windows on a dark band, cool sills
+    const cols = 8;
+    gg.fillStyle = '#1d1a16'; gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.17, box.w + 2, box.h * 0.34);   // band shadow
+    for (let i = 0; i < cols; i++) { const x = box.x0 + box.w * (0.055 + i * 0.121); gg.beginPath(); gg.arc(x, box.y0 + box.h * 0.3, U * 0.155, Math.PI, 0); gg.fill(); gg.fillRect(x - U * 0.155, box.y0 + box.h * 0.3, U * 0.31, U * 0.21); }
+    // door leaves at the quarter points — double doors with seams
+    for (const dx of [0.20, 0.72]) { const x = box.x0 + box.w * dx; gg.fillStyle = '#3a342c'; gg.fillRect(x, box.y0 + box.h * 0.15, U * 0.05, box.h * 0.8); gg.fillRect(x + U * 0.19, box.y0 + box.h * 0.15, U * 0.05, box.h * 0.8); gg.fillStyle = '#ece7d9'; gg.fillRect(x + U * 0.015, box.y0 + box.h * 0.17, U * 0.02, box.h * 0.18); gg.fillRect(x + U * 0.205, box.y0 + box.h * 0.17, U * 0.02, box.h * 0.18); }
+  }, '#ece7d9', { lip: 0.35, depth: 0.32 });
   const lit = [];
-  P.draw((gg) => { const cols = 6; for (let i = 0; i < cols; i++) { if (r() < 0.5) { const x = box.x0 + box.w * (0.06 + i * 0.155); lit.push([x - U * 0.135, box.y0 + box.h * 0.28, U * 0.27, U * 0.33]); } } gg.fillStyle = '#ffd08a'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); });
-  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff';
-    for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); });
-  inner(P, '#c9c2b0', 0.2);
+  P.draw((gg) => { const cols = 8; for (let i = 0; i < cols; i++) { if (P2.rng(seed + 13)() < 0.62) { const x = box.x0 + box.w * (0.055 + i * 0.121); lit.push([x - U * 0.125, box.y0 + box.h * 0.28, U * 0.25, U * 0.27]); } } gg.fillStyle = '#ffd08a'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh);
+    gg.fillStyle = '#1e5a3a'; gg.beginPath(); gg.arc(box.x0 + box.w * 0.855, box.y0 + box.h * 0.72, U * 0.12, 0, 7); gg.fill();   // S-Bahn roundel at the forward door
+    gg.fillStyle = '#f2ede2'; gg.font = `700 ${Math.floor(U * 0.17)}px 'Arial Black',sans-serif`; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('S', box.x0 + box.w * 0.855, box.y0 + box.h * 0.725); });
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); });
+  inner(P, '#c6c0b0', 0.2);
 };
-const car = (seed, isFront) => boxFold({ w: 4.6, wallH: 1.45, roofH: 0.02, seed, paper: H.paper, paints: {
-  front: carPaint(isFront), gable: (P) => { const { g, box, U } = P; P.gradient('#e8e2d0', '#c9c2b0', 0.4);
-    g.fillStyle = '#a33024'; g.fillRect(box.x0 - 1, box.y0 + box.h * 0.52, box.w + 2, box.h * 0.38);   // red mask
-    g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(box.x0 + box.w * 0.28, box.y0 + box.h * 0.73, U * 0.1, 0, 7); g.fill(); g.beginPath(); g.arc(box.x0 + box.w * 0.72, box.y0 + box.h * 0.73, U * 0.1, 0, 7); g.fill();   // headlight pair
-    g.fillStyle = '#1a1512'; const bandY = box.y0 + box.h * 0.575, bandH = box.h * 0.115; g.fillRect(box.x0 + box.w * 0.07, bandY, box.w * 0.86, bandH);
-    g.fillStyle = '#ffd9a0'; g.font = `700 ${Math.floor(bandH * 0.8)}px 'Arial',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ALEXANDERPLATZ', box.x0 + box.w / 2, bandY + bandH * 0.55);
-    P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff';
-      gg.beginPath(); gg.arc(box.x0 + box.w * 0.28, box.y0 + box.h * 0.73, U * 0.1, 0, 7); gg.fill(); gg.beginPath(); gg.arc(box.x0 + box.w * 0.72, box.y0 + box.h * 0.73, U * 0.1, 0, 7); gg.fill();
-      gg.fillRect(box.x0 + box.w * 0.07, box.y0 + box.h * 0.575, box.w * 0.86, box.h * 0.115); }); },
-  roof: (P) => { P.gradient('#57534a', '#3a3730', 0.5); },
+const s3CabPaint = (P) => {   // the nose: black windshield band, red lower mask, blind, roundel, headlight pair (double-ended like the real thing)
+  const { g, box, U } = P;
+  P.gradient('#ece7d9', '#c6c0b0', 0.4);
+  g.fillStyle = '#1a1512'; g.fillRect(box.x0 - 1, box.y0 + box.h * 0.19, box.w + 2, box.h * 0.29);   // black windshield band
+  g.fillStyle = '#ffd9a0'; g.globalAlpha = 0.78;
+  g.fillRect(box.x0 + box.w * 0.075, box.y0 + box.h * 0.225, box.w * 0.385, box.h * 0.22);
+  g.fillRect(box.x0 + box.w * 0.54, box.y0 + box.h * 0.225, box.w * 0.385, box.h * 0.22);
+  g.globalAlpha = 1;
+  g.fillStyle = '#0e0c0a'; g.fillRect(box.x0 + box.w * 0.462, box.y0 + box.h * 0.225, box.w * 0.076, box.h * 0.22);   // centre pillar
+  g.fillStyle = '#8a2f22'; g.fillRect(box.x0 - 1, box.y0 + box.h * 0.51, box.w + 2, box.h * 0.48);                 // red lower mask
+  // destination blind
+  g.fillStyle = '#1a1512'; const bandY = box.y0 + box.h * 0.062, bandH = box.h * 0.115; g.fillRect(box.x0 + box.w * 0.055, bandY, box.w * 0.89, bandH);
+  g.fillStyle = '#ffb45a'; g.font = `700 ${Math.floor(bandH * 0.74)}px 'Arial',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ALEXANDERPLATZ', box.x0 + box.w / 2, bandY + bandH * 0.55);
+  // green S-Bahn roundel in the red mask
+  g.fillStyle = '#1e5a3a'; g.beginPath(); g.arc(box.x0 + box.w * 0.5, box.y0 + box.h * 0.735, U * 0.175, 0, 7); g.fill();
+  g.fillStyle = '#f2ede2'; g.font = `700 ${Math.floor(U * 0.23)}px 'Arial Black',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('S', box.x0 + box.w * 0.5, box.y0 + box.h * 0.74);
+  // low headlight pair, dim until it brakes
+  g.fillStyle = '#ffd9a0'; for (const hx of [0.22, 0.78]) { g.beginPath(); g.arc(box.x0 + box.w * hx, box.y0 + box.h * 0.875, U * 0.075, 0, 7); g.fill(); }
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff';
+    gg.fillRect(box.x0 + box.w * 0.075, box.y0 + box.h * 0.225, box.w * 0.385, box.h * 0.22);
+    gg.fillRect(box.x0 + box.w * 0.54, box.y0 + box.h * 0.225, box.w * 0.385, box.h * 0.22);
+    gg.fillRect(box.x0 + box.w * 0.055, bandY, box.w * 0.89, bandH);
+    for (const hx of [0.22, 0.78]) { gg.beginPath(); gg.arc(box.x0 + box.w * hx, box.y0 + box.h * 0.875, U * 0.075, 0, 7); gg.fill(); } }); };
+const s3Car = (seed, nose) => boxFold({ w: 4.45, wallH: 1.5, roofH: 0.05, seed, paper: H.paper, paints: {
+  front: s3SidePaint(seed), gable: nose ? s3CabPaint : (P) => { P.gradient('#8a2f22', '#572c22', 0.4); P.draw((gg) => { gg.fillStyle = '#57120c'; for (const hx of [0.3, 0.7]) { gg.beginPath(); gg.arc(P.box.x0 + P.box.w * hx, P.box.y0 + P.box.h * 0.75, P.box.w * 0.06, 0, 7); gg.fill(); } }); },
+  roof: (P) => { P.gradient('#4f4c44', '#322f29', 0.5); },
 } });
+const s3Bellows = (seed, x) => { const b = makeCard([[-0.3, 0], [0.3, 0], [0.3, 1.4], [-0.3, 1.4]], { paint: (P) => { P.gradient('#1f1c18', '#12100d', 0.3); P.marks('hatch', { color: '#000000', alpha: 0.62, size: 0.38, angle: 0 }); }, seed, folds: [], paper: H.paper });
+  b.position.set(x, 0, 0); return b; };
 const train = new H.THREE.Group();
-const carA = car(303, true); carA.position.x = 0;
-const carB = car(304, false); carB.position.x = 4.95;
-const bellows = makeCard([[-0.19, 0], [0.19, 0], [0.19, 1.35], [-0.19, 1.35]], { paint: (P) => { P.gradient('#1f1c18', '#12100d', 0.3); P.marks('hatch', { color: '#000000', alpha: 0.6, size: 0.35, angle: 0 }); }, seed: 305, folds: [], paper: H.paper });
-bellows.position.set(2.35, 0, 0);
-train.add(carA, carB, bellows);
-train.position.set(30, TRAIN_Y, -17);
-train.userData.x0 = 30; train.userData.xStop = 5.2;   // enters from frame-right, halts before the tower
-H.scene.add(train);   // rises with the world is impossible mid-route: hidden until it stands
-H.glowing(carA); H.glowing(carB);
-const train2 = train.clone(true);                // the return service, same two-car set
+const carA = s3Car(311, true);  carA.position.x = 0;       // nose (double-ended, as Berlin S-Bahn always is)
+const carM = s3Car(312, false); carM.position.x = 4.98;   // centre car — pantograph
+const carC = s3Car(313, true);  carC.position.x = 9.96;   // nose
+const pantS3 = makeCard([[-0.52, 0], [0.52, 0], [0, 0.55]], { paint: (P) => { P.gradient('#241f1a', '#12100d', 0.3); P.marks('hatch', { color: '#000', alpha: 0.55, size: 0.3, angle: 0.785 }); }, seed: 318, folds: [], paper: H.paper });
+pantS3.position.set(4.98, 1.55, 0);
+train.add(carA, carM, carC, s3Bellows(319, 2.49), s3Bellows(320, 7.47), pantS3);
+train.position.set(26, TRAIN_Y, -17);
+train.userData.x0 = 26; train.userData.xStop = 5.2;   // enters frame-right, halts before the tower
+H.scene.add(train);   // hidden until the world stands
+H.glowing(carA); H.glowing(carM); H.glowing(carC);
+const train2 = train.clone(true);                // the return service, same three-car set
 train2.scale.setScalar(0.94);
 train2.visible = false;
 train2.position.set(train.userData.xStop, TRAIN_Y, -17);
 H.scene.add(train2);
+// the viaduct grew: 64 -> 78 so the full set rides it
 
-// ---- 10. the BVG tram M4 on Karl-Liebknecht-Str: enters bottom frame, decelerates into the plaza stop --------------
-const tramPaint = (P) => { P.gradient('#f2c230', '#d8a01e', 0.4);
-  P.layer((gg) => { gg.fillStyle = '#1f1c18'; const bandY = P.box.y0 + P.box.h * 0.18, bandH = P.box.h * 0.34; gg.fillRect(P.box.x0 - 1, bandY, P.box.w + 2, bandH); gg.fillRect(P.box.x0 - 1, P.box.y1 - P.box.h * 0.09, P.box.w + 2, P.box.h * 0.09); }, '#1f1c18', { lip: 0.3, depth: 0.3 });
+// ---- 10. the M4, rebuilt from scratch: an articulated two-section BVG set — yellow over black, white roof ─────────────
+const tramSidePaint = (seed) => (P) => {
+  const { g, box, U } = P, r = P2.rng(seed);
+  P.gradient('#f2c23a', '#cf9c1c', 0.42);
+  P.layer((gg) => {
+    gg.fillStyle = '#efe9da'; gg.fillRect(box.x0 - 1, box.y0 + U * 0.015, box.w + 2, U * 0.09);     // ivory roofline trim
+    gg.fillStyle = '#1d1a16'; gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.2, box.w + 2, box.h * 0.36);   // black window band
+    gg.fillStyle = '#241f1a'; gg.fillRect(box.x0 - 1, box.y1 - U * 0.1, box.w + 2, U * 0.1);          // black skirt line
+    const cols = 4;
+    for (let i = 0; i < cols; i++) { const x = box.x0 + box.w * (0.08 + i * 0.235); gg.beginPath(); gg.arc(x, box.y0 + box.h * 0.36, U * 0.15, Math.PI, 0); gg.fillStyle = '#1d1a16'; gg.fill(); gg.fillRect(x - U * 0.15, box.y0 + box.h * 0.36, U * 0.3, U * 0.2); }
+    // door leaves with seams + tiny windows
+    for (const dx of [0.07, 0.62]) { const x = box.x0 + box.w * dx; gg.fillStyle = '#c9971f'; gg.fillRect(x, box.y0 + box.h * 0.42, U * 0.05, box.h * 0.56); gg.fillRect(x + U * 0.26, box.y0 + box.h * 0.42, U * 0.05, box.h * 0.56); gg.fillStyle = '#3a342c'; gg.fillRect(x + U * 0.03, box.y0 + box.h * 0.475, U * 0.155, U * 0.13); }
+  }, '#f2c23a', { lip: 0.35, depth: 0.3 });
   const lit = [];
-  P.draw((gg) => { const cols = 4; for (let i = 0; i < cols; i++) { const x = P.box.x0 + P.box.w * (0.08 + i * 0.24); if (P2.rng(401 + i)() < 0.55) lit.push([x, P.box.y0 + P.box.h * 0.19, P.box.w * 0.16, P.box.h * 0.22]); } gg.fillStyle = '#ffd08a'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); });
-  P.draw((gg) => { gg.fillStyle = '#efe6d2'; for (const dx of [0.06, 0.34, 0.62, 0.9]) gg.fillRect(P.box.x0 + P.box.w * dx, P.box.y0 + P.box.h * 0.18, P.box.w * 0.018, P.box.h * 0.34); });   // door seams
-  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(P.box.x0 - 2, P.box.y0 - 2, P.box.w + 4, P.box.h + 4); gg.fillStyle = '#fff'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); });
-  inner(P, '#d8a01e', 0.18); };
-const tram = boxFold({ w: 3.6, wallH: 1.32, roofH: 0.02, seed: 401, paper: H.paper, paints: {
-  front: tramPaint, gable: (P) => { P.gradient('#f2c230', '#d8a01e', 0.4); const bandY = P.box.y0 + P.box.h * 0.12, bandH = P.box.h * 0.3; P.draw((gg) => { gg.fillStyle = '#1f1c18'; gg.fillRect(P.box.x0 - 1, bandY, P.box.w + 2, bandH); gg.fillStyle = '#ffd9a0'; gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.3, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill(); gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.7, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill();
-    gg.fillStyle = '#ffd9a0'; gg.font = `700 ${Math.floor(P.box.h * 0.13)}px 'Arial Black',sans-serif`; gg.textAlign = 'center'; gg.fillText('M4', P.box.x0 + P.box.w / 2, bandY + bandH * 0.52); });
-    P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(P.box.x0 - 2, P.box.y0 - 2, P.box.w + 4, P.box.h + 4); gg.fillStyle = '#fff'; gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.3, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill(); gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.7, P.box.y0 + P.box.h * 0.66, P.box.w * 0.09, 0, 7); gg.fill(); gg.fillRect(P.box.x0 - 1, bandY, P.box.w + 2, bandH); }); },
-  roof: (P) => { P.gradient('#e8e2d0', '#c9c2b0', 0.4); },
+  P.draw((gg) => { const cols = 4; for (let i = 0; i < cols; i++) { if (P2.rng(seed + 17)() < 0.68) { const x = box.x0 + box.w * (0.08 + i * 0.235); lit.push([x - U * 0.12, box.y0 + box.h * 0.35, U * 0.24, U * 0.25]); } } gg.fillStyle = '#ffd08a'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh);
+    gg.fillStyle = '#f2ede2'; gg.font = `700 ${Math.floor(U * 0.12)}px 'Arial Black',sans-serif`; gg.textAlign = 'center'; gg.fillText('BVG', box.x0 + box.w * 0.5, box.y0 + box.h * 0.72); });
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; for (const [lx, ly, lw, lh] of lit) gg.fillRect(lx, ly, lw, lh); });
+  inner(P, '#cf9c1c', 0.2);
+};
+const tramCabPaint = (P) => {   // the nose: raked windshield, twin wiped panes, M4 blind, headlight pair + top marker
+  const { g, box, U } = P;
+  P.gradient('#f2c23a', '#cf9c1c', 0.4);
+  g.fillStyle = '#efe9da'; g.fillRect(box.x0 - 1, box.y0 + U * 0.02, box.w + 2, U * 0.1);            // ivory brows
+  g.fillStyle = '#1a1512'; g.fillRect(box.x0 - 1, box.y0 + box.h * 0.17, box.w + 2, box.h * 0.32);   // black windshield band
+  g.fillStyle = '#ffd9a0'; g.globalAlpha = 0.8;
+  g.fillRect(box.x0 + box.w * 0.07, box.y0 + box.h * 0.2, box.w * 0.40, box.h * 0.25);
+  g.fillRect(box.x0 + box.w * 0.53, box.y0 + box.h * 0.2, box.w * 0.40, box.h * 0.25);
+  g.globalAlpha = 1;
+  g.strokeStyle = '#6a6046'; g.lineWidth = U * 0.028;   // wiper blades
+  g.beginPath(); g.moveTo(box.x0 + box.w * 0.13, box.y0 + box.h * 0.43); g.lineTo(box.x0 + box.w * 0.3, box.y0 + box.h * 0.26); g.stroke();
+  g.beginPath(); g.moveTo(box.x0 + box.w * 0.87, box.y0 + box.h * 0.43); g.lineTo(box.x0 + box.w * 0.7, box.y0 + box.h * 0.26); g.stroke();
+  g.fillStyle = '#0e0c0a'; g.fillRect(box.x0 + box.w * 0.465, box.y0 + box.h * 0.2, box.w * 0.07, box.h * 0.25);   // centre pillar
+  // the M4 blind + destination
+  g.fillStyle = '#1a1512'; const bandY = box.y0 + box.h * 0.055, bandH = box.h * 0.115; g.fillRect(box.x0 + box.w * 0.05, bandY, box.w * 0.9, bandH);
+  g.fillStyle = '#ffb45a'; g.font = `700 ${Math.floor(bandH * 0.74)}px 'Arial Black',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M4', box.x0 + box.w * 0.5, bandY + bandH * 0.55);
+  g.font = `600 ${Math.floor(bandH * 0.5)}px 'Arial',sans-serif`; g.fillStyle = '#d8cfa8'; g.fillText('OSTBANHOF', box.x0 + box.w * 0.5, box.y0 + box.h * 0.635);
+  // headlight pair + a single top marker
+  g.fillStyle = '#ffd9a0'; for (const hx of [0.2, 0.8]) { g.beginPath(); g.arc(box.x0 + box.w * hx, box.y0 + box.h * 0.795, U * 0.075, 0, 7); g.fill(); }
+  g.beginPath(); g.arc(box.x0 + box.w * 0.5, box.y0 + box.h * 0.765, U * 0.045, 0, 7); g.fill();
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff';
+    gg.fillRect(box.x0 + box.w * 0.07, box.y0 + box.h * 0.2, box.w * 0.40, box.h * 0.25);
+    gg.fillRect(box.x0 + box.w * 0.53, box.y0 + box.h * 0.2, box.w * 0.40, box.h * 0.25);
+    gg.fillRect(box.x0 + box.w * 0.05, bandY, box.w * 0.9, bandH);
+    for (const hx of [0.2, 0.8, 0.5]) { gg.beginPath(); gg.arc(box.x0 + box.w * hx, box.y0 + box.h * (hx === 0.5 ? 0.765 : 0.795), U * (hx === 0.5 ? 0.045 : 0.075), 0, 7); gg.fill(); } }); };
+const tramRearPaint = (P) => {   // the tail: same yellow, dark band, red centre panel with paired marker dots
+  const { g, box, U } = P;
+  P.gradient('#f2c23a', '#cf9c1c', 0.4);
+  g.fillStyle = '#efe9da'; g.fillRect(box.x0 - 1, box.y0 + U * 0.02, box.w + 2, U * 0.1);
+  g.fillStyle = '#1a1512'; g.fillRect(box.x0 - 1, box.y0 + box.h * 0.17, box.w + 2, box.h * 0.32);
+  g.fillStyle = '#8a2f22'; g.fillRect(box.x0 + box.w * 0.28, box.y0 + box.h * 0.56, box.w * 0.44, box.h * 0.3);
+  g.fillStyle = '#57120c'; for (const hx of [0.36, 0.64]) { g.beginPath(); g.arc(box.x0 + box.w * hx, box.y0 + box.h * 0.72, U * 0.07, 0, 7); g.fill(); }
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); }); };
+const tramSection = (seed, nose) => boxFold({ w: 3.55, wallH: 1.4, roofH: 0.05, seed, paper: H.paper, paints: {
+  front: tramSidePaint(seed), gable: nose ? tramCabPaint : tramRearPaint,
+  roof: (P) => { P.gradient('#efe9da', '#c9c2b2', 0.4); },
 } });
-tram.rotation.y = Math.PI;                 // front faces -z: direction of travel
+const tramBellows = makeCard([[-0.21, 0], [0.21, 0], [0.21, 1.33], [-0.21, 1.33]], { paint: (P) => { P.gradient('#1f1c18', '#12100d', 0.3); P.marks('hatch', { color: '#000000', alpha: 0.65, size: 0.42, angle: 0 }); }, seed: 433, folds: [], paper: H.paper });
+const pantM4 = makeCard([[-0.46, 0], [0.46, 0], [0, 0.4]], { paint: (P) => { P.gradient('#241f1a', '#12100d', 0.3); P.marks('hatch', { color: '#000', alpha: 0.55, size: 0.26, angle: 0.785 }); }, seed: 434, folds: [], paper: H.paper });
+const tramFrontSec = tramSection(431, true);  tramFrontSec.position.set(0, 0, 1.945);
+const tramRearSec = tramSection(432, false);  tramRearSec.position.set(0, 0, -1.945);
+tramBellows.position.set(0, 0, 0);
+pantM4.position.set(0, 1.45, 1.945);
+const tram = new H.THREE.Group();
+tram.add(tramFrontSec, tramRearSec, tramBellows, pantM4);
 H.scene.add(tram);
-H.glowing(tram);
+H.glowing(tramFrontSec); H.glowing(tramRearSec);
 
 // ---- 11. the Weltzeituhr: short concrete pillar + tick ring drum + small disk crown -----------------------------------
 const uhrPillar = boxFold({ w: 0.72, wallH: 1.5, roofH: 0.08, seed: 411, paper: H.paper, paints: {
@@ -652,6 +726,59 @@ for (const [fx, fz, fw, fh, fd, seed] of [[-16, -52, 5.5, 7.5, 4, 601], [12, -54
   m.position.set(fx, fh / 2, fz); H.scene.add(m);
 }
 
+// ---- the 100x pass: instanced micro-furniture — hundreds of new objects, ~4 draw calls total ─────────────────────
+// The honest ceiling of this pipeline is not instance count, it is draw calls and print Mpx; so the crowd arrives as instanced cards.
+const dummy = new H.THREE.Object3D();
+const scatter = (mesh, spots) => { spots.forEach(([x, z, ry, sc], i) => { dummy.position.set(x, 0, z); dummy.rotation.set(0, ry || 0, 0); dummy.scale.setScalar(sc || 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); }); mesh.instanceMatrix.needsUpdate = true; mesh.castShadow = false; H.scene.add(mesh); };
+const rng100 = P2.rng(777);
+// bollards: plaza ring, crossing mouths, along the kerb
+const bollardGeo = new H.THREE.CylinderGeometry(0.085, 0.11, 0.52, 6);
+const bollardMat = new H.THREE.MeshStandardMaterial({ color: '#26221c', roughness: 0.55, metalness: 0.35 });
+const bollards = new H.THREE.InstancedMesh(bollardGeo, bollardMat, 70);
+const bSpots = [];
+for (let i = 0; i < 34; i++) { const a = (i / 34) * Math.PI * 1.15 - Math.PI * 0.075; bSpots.push([TOWER[0] + Math.cos(a) * 9.7, TOWER[1] + 3.2 + Math.sin(a) * 6.2, 0, 1]); }
+for (const zc of [-8.5, -13.5]) for (let i = 0; i < 9; i++) bSpots.push([-4.4 + i * 1.05, zc + 0.62, 0, 1]);
+for (const [bx, bz] of [[7.4, 10], [9.4, 16], [11.2, 24], [-6.2, 6.5], [-6.0, -3]]) bSpots.push([bx, bz, 0, 1]);
+scatter(bollards, bSpots);
+// bare orchard rows flanking the approach — instanced cross-cards with a seeded branch print
+const bareTreeTex = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 192; const gg = c.getContext('2d');
+  gg.clearRect(0, 0, 96, 192); gg.strokeStyle = '#241f1a'; gg.lineCap = 'round';
+  const rr = P2.rng(71);
+  const branch = (x, y, ang, len, w) => { if (len < 4.2 || w < 0.4) return; gg.lineWidth = w; gg.beginPath(); gg.moveTo(x, y); const nx = x + Math.cos(ang) * len, ny = y + Math.sin(ang) * len; gg.lineTo(nx, ny); gg.stroke(); branch(nx, ny, ang - 0.42 - rr() * 0.32, len * 0.6, w * 0.62); branch(nx, ny, ang + 0.42 + rr() * 0.32, len * 0.6, w * 0.62); };
+  gg.lineWidth = 5; gg.beginPath(); gg.moveTo(48, 190); gg.lineTo(48, 96); gg.stroke();
+  branch(48, 108, -Math.PI / 2 - 0.62, 52, 4); branch(48, 108, -Math.PI / 2 + 0.62, 52, 4); branch(48, 84, -Math.PI / 2, 46, 4);
+  const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; })();
+const bareTreeGeo = new H.THREE.PlaneGeometry(1.5, 3.0); bareTreeGeo.translate(0, 1.5, 0);
+const bareTreeMat = new H.THREE.MeshStandardMaterial({ map: bareTreeTex, alphaTest: 0.3, side: H.THREE.DoubleSide, roughness: 0.9 });
+const bareTrees = new H.THREE.InstancedMesh(bareTreeGeo, bareTreeMat, 120);
+const tSpots = [];
+for (let i = 0; i < 34; i++) tSpots.push([-12.6 - (i % 5) * 2.9 + (rng100() - 0.5) * 1.3, 12 - Math.floor(i / 5) * 6.9 + (rng100() - 0.5) * 2.1, rng100() * Math.PI, 0.75 + rng100() * 0.55]);
+for (let i = 0; i < 34; i++) tSpots.push([12.4 + (i % 5) * 2.9 + (rng100() - 0.5) * 1.3, 15 - Math.floor(i / 5) * 6.8 + (rng100() - 0.5) * 2.1, rng100() * Math.PI, 0.75 + rng100() * 0.55]);
+for (let i = 0; i < 26; i++) tSpots.push([-25 + i * 2.1 + (rng100() - 0.5) * 1.5, -30 - (i % 4) * 2.4 + (rng100() - 0.5) * 1.2, rng100() * Math.PI, 0.85 + rng100() * 0.7]);
+for (let i = 0; i < 26; i++) tSpots.push([-8 + i * 1.75 + (rng100() - 0.5) * 1.1, -36 - (i % 3) * 2.0 + (rng100() - 0.5) * 1.1, rng100() * Math.PI, 0.9 + rng100() * 0.65]);
+scatter(bareTrees, tSpots);
+// the morning crowd: torn-silhouette pedestrians on the plaza and the approach
+const pedGeo = new H.THREE.PlaneGeometry(0.36, 0.94); pedGeo.translate(0, 0.47, 0);
+const pedTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const gg = c.getContext('2d');
+  gg.clearRect(0, 0, 64, 128); gg.fillStyle = '#241f1a';
+  gg.beginPath(); gg.arc(32, 17, 10.5, 0, 7); gg.fill();
+  gg.beginPath(); gg.moveTo(17, 34); gg.lineTo(47, 34); gg.lineTo(51, 82); gg.lineTo(41, 85); gg.lineTo(37, 125); gg.lineTo(27, 125); gg.lineTo(23, 85); gg.lineTo(13, 82); gg.closePath(); gg.fill();
+  const t = new H.THREE.CanvasTexture(c); return t; })();
+const pedMat = new H.THREE.MeshStandardMaterial({ map: pedTex, alphaTest: 0.3, side: H.THREE.DoubleSide, roughness: 0.85 });
+const peds = new H.THREE.InstancedMesh(pedGeo, pedMat, 85);
+const pSpots = [];
+for (let i = 0; i < 34; i++) { const t = rng100(); const z = 22 - t * 42; pSpots.push([streetX(z) + (rng100() - 0.5) * 5.6, z, rng100() * Math.PI * 2, 0.85 + rng100() * 0.4]); }
+for (let i = 0; i < 32; i++) { const a = rng100() * Math.PI * 2, rr = 2.6 + rng100() * 5.8; pSpots.push([TOWER[0] + Math.cos(a) * rr, TOWER[1] + 3.1 + Math.sin(a) * rr * 0.62, rng100() * Math.PI * 2, 0.8 + rng100() * 0.45]); }
+for (let i = 0; i < 19; i++) pSpots.push([-8.5 + i * 1.05 + (rng100() - 0.5) * 0.5, -10.2 + (rng100() - 0.5) * 0.9, rng100() * Math.PI * 2, 0.85 + rng100() * 0.35]);
+scatter(peds, pSpots);
+// catenary poles along the viaduct, instanced
+const poleGeo = new H.THREE.BoxGeometry(0.07, 2.4, 0.07); poleGeo.translate(0, 1.2 + VIADUCT_Y, 0);
+const poleMat = new H.THREE.MeshStandardMaterial({ color: '#2b2723', roughness: 0.6, metalness: 0.4 });
+const poles = new H.THREE.InstancedMesh(poleGeo, poleMat, 26);
+const poSpots = [];
+for (let i = 0; i < 26; i++) poSpots.push([30 - i * 2.55, -17.9, 0, 1]);
+scatter(poles, poSpots);
+
 // ---- 20. Museumsinsel silhouettes on the far bank: Bode (dome), Pergamon (stepped arch), Nationalgalerie (fronton) ------
 const museumPaint = (P, base) => { const { g, box, U } = P; P.gradient(base, P2.shade(base, -0.35), 0.4);
   P.marks('brick', { color: '#241812', alpha: 0.3, size: 0.06 });
@@ -776,9 +903,7 @@ for (const s3 of skyline) { const card = H.popup(s3.pts, (P) => { skylinePaint(P
 
 // ---- the world's own life: one bird flock, bakery smoke ----------------------------------------------------------------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: 3.6, seed: 77, wind: [0.94, 0.34], box: { w: 70, d: 70, h: 14 } });
-life.flock({ size: 6, every: 16, cross: 9, height: 5.4, span: 95, wing: 0.38, colors: ['#efe6d6', '#d8cbb8'] });
-life.flock({ size: 9, every: 26, cross: 7.5, height: 8.2, span: 110, wing: 0.3, colors: ['#e6e0d0', '#c9c2b0', '#a89f92'] });
-life.flock({ size: 12, every: 34, cross: 5.6, height: 11.5, span: 140, wing: 0.24, colors: ['#f2ede2', '#d8d2c4'] });
+// birds deliberately omitted — the morning belongs to machines and light
 life.puffs({ at: [[BAKERY[0] + 1.0, 4.6, BAKERY[1]]], perEmitter: 3, life: 5, rise: 0.5, size: [0.24, 0.52], colors: ['#e8ddcc', '#d9cdbd'] });
 life.mist({ count: 6, size: [9, 13], y: 0.55, alpha: 0.14, drift: 0.32, color: '#e9edf0', night: 1.1 });   // dawn mist off the Spree
 life.setNight(0.55);
