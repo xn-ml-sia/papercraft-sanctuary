@@ -42,6 +42,10 @@ import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness } from './harness.js';
 import { renderScoreOffline } from 'papercraft/lib/paper-music.js';
 import { glideSchedule, polarCameraPos, checkContinuity } from 'papercraft/lib/paper-motion.js';
+// ---- the rise wave: buildings/nature/props unfold as the S3 passes them, never before ──────────────
+const riseHinges = [], keepHinges = [];
+let __keepNext = false;
+const ORIG_POPUP = null;   // bound right after the harness exists (H not defined yet here)
 
 const C = {
   ground: '#a1938a', groundDark: '#7e736d', washA: '#b3a094', washB: '#8f857c', washC: '#b9a79a',
@@ -194,6 +198,18 @@ const slabPaint = (P, seed) => {
   });
   P.layer((gg) => { gg.fillStyle = '#ffd08a'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); }, '#ffd08a', { lip: 0.6, depth: 0.5, shadow: 0 });
   P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); });
+// wrap popup (and stack) to capture every hinge; the scene then decides what rises on the pass-cue
+{
+  const origPopup = H.popup.bind(H);
+  H.popup = (pts, paint, o) => {
+    const h = origPopup(pts, paint, o);
+    if (h && h.group) (__keepNext ? keepHinges : riseHinges).push(h);
+    __keepNext = false;
+    return h;
+  };
+  if (H.stack) { const origStack = H.stack.bind(H);
+    H.stack = (x, z, layers, o) => { const hs = origStack(x, z, layers, o) || []; for (const h of hs) if (h && h.group) (__keepNext ? keepHinges : riseHinges).push(h); __keepNext = false; return hs; }; }
+}
   inner(P, C.cream, 0.2);
 };
 
@@ -401,7 +417,7 @@ H.glowing(fgLamp.group);
 // deck + piers rise with the page; the train itself obeys its own schedule and is hidden until the world stands.
 const VIADUCT_Y = 2.3, TRAIN_Y = 3.0;   // deck top 2.8; train floor 3.0
 const pierPaint = (P) => { P.gradient('#d8d0bc', '#a89f92', 0.4); P.felt(0.1); };
-for (const px of [68, 61, 54, 47, 40, 33, 26, 19, 12, 5, -2]) {
+for (const px of [68, 61, 54, 47, 40, 33, 26, 19, 12, 5, -2]) { __keepNext = true;
   const arch = makeCard([[-1.5, 0], [1.5, 0], [1.5, VIADUCT_Y + 0.5], [0.75, VIADUCT_Y + 0.5], [0.75, VIADUCT_Y - 1.1], [-0.75, VIADUCT_Y - 1.1], [-0.75, VIADUCT_Y + 0.5], [-1.5, VIADUCT_Y + 0.5]], { paint: pierPaint, seed: 201 + px, folds: [], paper: H.paper, res: 0.6 });
   arch.position.set(px, 0, -17);
   H.popup(null, null, { node: arch, height: VIADUCT_Y + 0.5, x: px, z: -17 });
@@ -411,6 +427,7 @@ const deckNode = boxFold({ w: 108, wallH: 0.55, roofH: 0.12, seed: 209, paper: H
   gable: (P) => { P.gradient('#b8b0a2', '#7d7568', 0.4); }, roof: (P) => { P.gradient('#c4bcae', '#8f887c', 0.4); },
 } });
 deckNode.position.set(0, VIADUCT_Y, 0);          // local y: it rides the hinge up with the page
+__keepNext = true;
 H.popup(null, null, { node: deckNode, height: VIADUCT_Y + 0.55, x: 21, z: -17 });
 // ---- the S3, rebuilt from scratch: a three-car Altbau Viertelzug — ivory body, brick-red skirt, green S roundel ──────
 const s3SidePaint = (seed) => (P) => {
@@ -913,7 +930,7 @@ H.popup(null, null, { node: national, height: 2.8, x: 18.5, z: -28, yaw: -0.42 }
 const catPaint = (P) => { P.gradient('#57534a', '#38352e', 0.35); };
 for (const px of [22, 15.5, 9, 2.5, -4]) {
   const pole = makeCard([[-0.07, 0], [0.07, 0], [0.07, 1.0], [-0.07, 1.0]], { paint: catPaint, seed: 515 + px, folds: [], paper: H.paper });
-  pole.position.set(0, VIADUCT_Y + 0.55, 0);
+  pole.position.set(0, VIADUCT_Y + 0.55, 0); __keepNext = true;
   H.popup(null, null, { node: pole, height: VIADUCT_Y + 1.6, x: px, z: -17, res: 0.5 });
 }
 
@@ -964,9 +981,9 @@ for (const [tx, tz, s2] of [[-6.8, -11.5, 0.9], [-9.5, -17.5, 1.15], [7.6, 8.2, 
 
 // ---- 30. the proscenium: three torn dark cards at the extreme bottom edge, soft in the tilt-shift blur -------------
 const proscPaintA = (P) => { const { g, box, U } = P, r = P2.rng(601); P.gradient('#241f1a', '#12100d', 0.4); P.felt(0.09); };
-H.popup([[-2.6, 0], [2.6, 0], [2.2, 3.1], [1.4, 2.6], [0.3, 3.6], [-0.8, 2.4], [-1.9, 3.3], [-2.4, 2.2]], proscPaintA, { x: -14.2, z: 32.6, yaw: 0.75, res: 0.5, scale: 0.75 });                                   // near-left tree
-H.popup([[-1.7, 0], [1.7, 0], [1.3, 2.2], [0.5, 1.6], [-0.7, 2.4], [-1.3, 1.4]], proscPaintA, { x: 11.5, z: 33.2, yaw: -0.65, res: 0.5 });                                          // near-right foliage
-H.popup([[-3.4, 0], [3.4, 0], [2.6, 0.9], [0.8, 0.5], [-1.2, 1.05], [-2.8, 0.6]], (P) => { P.gradient('#2e2822', '#171310', 0.35); }, { x: -0.5, z: 33.5, yaw: 0.1, res: 0.5 });   // near ledge
+__keepNext = true; H.popup([[-2.6, 0], [2.6, 0], [2.2, 3.1], [1.4, 2.6], [0.3, 3.6], [-0.8, 2.4], [-1.9, 3.3], [-2.4, 2.2]], proscPaintA, { x: -14.2, z: 32.6, yaw: 0.75, res: 0.5, scale: 0.75 });                                   // near-left tree
+__keepNext = true; H.popup([[-1.7, 0], [1.7, 0], [1.3, 2.2], [0.5, 1.6], [-0.7, 2.4], [-1.3, 1.4]], proscPaintA, { x: 11.5, z: 33.2, yaw: -0.65, res: 0.5 });                                          // near-right foliage
+__keepNext = true; H.popup([[-3.4, 0], [3.4, 0], [2.6, 0.9], [0.8, 0.5], [-1.2, 1.05], [-2.8, 0.6]], (P) => { P.gradient('#2e2822', '#171310', 0.35); }, { x: -0.5, z: 33.5, yaw: 0.1, res: 0.5 });   // near ledge
 
 // ---- 31. the sun breaks: a wide warm glow rising behind the eastern roofs, t ~ 3.5-6 ------------------------------------
 const sunCanvas = document.createElement('canvas'); sunCanvas.width = 256; sunCanvas.height = 128;
@@ -1270,7 +1287,21 @@ H.setCameraController((t, dt, ctx) => {
   ctx.setFocus(train.visible ? train.position.x + 4.98 : TOWER[0], train.visible ? 2.6 : 16.5, train.visible ? -17 : TOWER[1]);
   H.mixMood('predawn', 'dawn', smooth(0.25, 0.94, glide(t)));
 });
-H.cue(0.3, () => H.setOpen(true));
+H.cue(0.18, () => { for (const h of keepHinges) H.fold(h, true, 0.05 + h.jit * 4); });   // frame + viaduct stand first
+// everything else rises only as her headlight reaches it — a paper wave chasing the S3 west ──────────────────
+const waveJitter = (id) => { const v = Math.sin(id * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+let sweptWest = false;
+H.onStep((t) => {
+  const tx = train.position.x;
+  for (const h of riseHinges) {
+    if (h.__waved) continue;
+    if (tx <= h.x + 4.0) { h.__waved = true; H.fold(h, true, 0.04 + waveJitter(h.id) * 0.34); }
+  }
+  if (tx < 7.5 && !sweptWest) {   // she brakes: the western half of the page assembles under her approach
+    sweptWest = true;
+    for (const h of riseHinges) { if (!h.__waved) { h.__waved = true; H.fold(h, true, 0.02 + waveJitter(h.id) * 0.4); } }
+  }
+});
 
 // the score: two bars of felt piano over the dawn (Fmaj7 -> Am, a slow rise, C major world, 66 bpm)
 const SCORE = {
