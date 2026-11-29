@@ -103,6 +103,21 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, line, drifts }) 
   const plaza = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, w = 1 + 0.09 * Math.sin(a * 3 + 0.7) + 0.06 * Math.sin(a * 7); return [TOWER[0] + Math.cos(a) * 8.4 * w, TOWER[1] + 3.2 + Math.sin(a) * 5.2 * w]; });
   torn(plaza, C.plaza);
   line(STREET, 0.09, P2.rgba(C.ink, 0.5)); // tram rails
+  // Alexanderplatz: two concentric arc dashes round the tower base (compass-rose print)
+  for (const [r0, dash] of [[2.6, 0.5], [4.2, 0.34]]) {
+    const a0 = -0.5, a1 = Math.PI * 1.15;
+    for (let a = a0; a < a1; a += dash * 2) {
+      const x0 = TOWER[0] + Math.cos(a) * r0 * 1.35, z0 = TOWER[1] + 2.8 + Math.sin(a) * r0 * 0.72, x1 = TOWER[0] + Math.cos(a + dash) * r0 * 1.35, z1 = TOWER[1] + 2.8 + Math.sin(a + dash) * r0 * 0.72;
+      g.strokeStyle = P2.rgba(C.ink, 0.42); g.lineWidth = 0.1 * ppu;
+      g.beginPath(); g.moveTo(X(x0), Z(z0)); g.lineTo(X(x1), Z(z1)); g.stroke();
+    }
+  }
+  // dashed centreline along the street
+  for (let z = 30; z > -20; z -= 2.2) {
+    const x0 = streetX(z), x1 = streetX(z - 1.05);
+    g.strokeStyle = P2.rgba('#efe6d2', 0.5); g.lineWidth = 0.09 * ppu;
+    g.beginPath(); g.moveTo(X(x0), Z(z)); g.lineTo(X(x1), Z(z - 1.05)); g.stroke();
+  }
   drifts((px, py) => { g.fillStyle = P2.rgba(C.ink, 0.3); g.beginPath(); g.arc(px, py, 0.05 * ppu, 0, 7); g.fill(); }, { n: 420, inside: 0.4 }); // cobbles in drifts
 }, { ppu: 22, seed: 31 });
 
@@ -135,35 +150,88 @@ const slabPaint = (P, seed) => {
 };
 
 // ---- 1. the Fernsehturm: cross shaft, disk-stack sphere, spire, all riding one hinge ------------------------------
-const towerPaint = (P) => {
-  const { g, box, U } = P;
+// lower shaft: octagonal tube, concrete plate print (horizontal plate seams + vertical ribs + lit service panes)
+const oct = (r, rot = 0) => Array.from({ length: 8 }, (_, i) => { const a = rot + i / 8 * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; });
+const shaftWallPaint = (P) => {
+  const { g, box, U } = P, r = P2.rng(913);
   const grad = g.createLinearGradient(box.x0, 0, box.x1, 0);
-  grad.addColorStop(0, C.towerDark); grad.addColorStop(0.5, '#e3ddd0'); grad.addColorStop(1, C.towerDark);
+  grad.addColorStop(0, '#a89f92'); grad.addColorStop(0.4, '#ece7d9'); grad.addColorStop(0.6, '#dcd7c9'); grad.addColorStop(1, '#a89f92');
   g.fillStyle = grad; g.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, box.h + 2);
   P.layer((gg) => {
-    gg.fillStyle = P2.rgba(C.ink, 0.3);
-    for (let y = box.y0 + box.h * 0.14; y < box.y1; y += box.h * 0.072) gg.fillRect(box.x0 - 1, y, box.w + 2, U * 0.075);
-  }, C.tower, { lip: 0.25, depth: 0.25 });
-  P.layer((gg) => {
-    gg.fillStyle = C.towerBand;
-    gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.34, box.w + 2, box.h * 0.052);
-    gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.47, box.w + 2, box.h * 0.052);
-  }, C.towerBand, { lip: 0.5, depth: 0.6 });
-  inner(P, C.tower, 0.18);
+    gg.fillStyle = P2.rgba(C.ink, 0.22);                       // horizontal plate seams, every ~0.55
+    for (let y = box.y0 + U * 0.4; y < box.y1 - U * 0.2; y += U * 0.55) gg.fillRect(box.x0 - 1, y, box.w + 2, U * 0.1);
+    gg.fillStyle = P2.rgba(C.ink, 0.2);                       // vertical panel ribs
+    for (let x = box.x0 + box.w * 0.17; x < box.x1; x += box.w * 0.33) gg.fillRect(x, box.y0 - 1, U * 0.08, box.h + 2);
+  }, '#ded9cc', { lip: 0.3, depth: 0.3 });
+  const lit = [];
+  P.draw((gg) => {                                            // sparse service panes, a few lit
+    gg.fillStyle = '#33291f';
+    const rows = Math.floor(box.h / (U * 1.05));
+    for (let j = 1; j <= rows; j++) {
+      for (const fx of [0.3, 0.5, 0.7]) {
+        gg.fillRect(box.x0 + box.w * fx - U * 0.13, box.y0 + j * U * 1.05, U * 0.26, U * 0.36);
+        if (r() < 0.055) lit.push([box.x0 + box.w * fx - U * 0.17, box.y0 + j * U * 1.05, U * 0.34, U * 0.4]);
+      }
+    }
+  });
+  P.layer((gg) => { gg.fillStyle = '#ffd08a'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); }, '#ffd08a', { lip: 0.6, depth: 0.5, shadow: 0 });
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; for (const [x, y, w, h] of lit) gg.fillRect(x, y, w, h); });
+  inner(P, C.tower, 0.16);
 };
-const towerHandle = H.popup([[-1.4, 0], [1.4, 0], [0.62, 17], [-0.62, 17]], towerPaint, { x: TOWER[0], z: TOWER[1], cross: true, yaw: 0.4 });
+const shaftRoofPaint = (P) => { P.gradient('#4a463e', '#2e2b25', 0.5); P.marks('hatch', { color: '#17150f', alpha: 0.6, size: 0.35, angle: 0.785 }); };
+const lowerShaft = prismFold(oct(1.15, 0), { h: 9.0, roof: 'flat', paper: H.paper, seed: 71, paints: { wall: shaftWallPaint, roof: shaftRoofPaint }, print: { pxPerUnit: 96 } });
+const upperShaft = prismFold(oct(0.72, 0.3927), { h: 4.6, roof: 'flat', paper: H.paper, seed: 78, paints: { wall: shaftWallPaint, roof: shaftRoofPaint }, print: { pxPerUnit: 96 } });
+upperShaft.position.set(0, 9.4, 0);
 const diskPts = Array.from({ length: 26 }, (_, i) => { const a = i / 26 * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; });
-const sphere = extrudedLayerStack(diskPts, { layers: [
-  { depth: 0.13, color: C.towerDark, z: 0 }, { depth: 0.13, color: C.tower, z: 0.13 }, { depth: 0.13, color: C.towerDark, z: 0.26 },
-  { depth: 0.15, color: C.tower, z: 0.39 }, { depth: 0.17, color: '#ece6d6', z: 0.54 }, { depth: 0.19, color: C.tower, z: 0.71 },
-  { depth: 0.17, color: '#cfc9bb', z: 0.9 }, { depth: 0.15, color: C.tower, z: 1.07 }, { depth: 0.13, color: C.towerDark, z: 1.22 }, { depth: 0.13, color: '#ddd7ca', z: 1.35 },
-], bevel: 0.02, seed: 6 });
-sphere.scale.set(2.45, 2.45, 1.15);
-sphere.position.set(0, 12.6, 0);
-towerHandle.group.add(sphere);
-const spire = makeCard([[-0.26, 0], [0.26, 0], [0, 3.6]], { paint: (P) => { P.gradient('#b5afa2', '#79746a', 0.4); }, seed: 7, folds: [], paper: H.paper });
-spire.position.set(0, 16.6, 0);
-towerHandle.group.add(spire);
+// collar between shaft and sphere: three dark plates
+const collar = extrudedLayerStack(diskPts, { layers: [
+  { depth: 0.16, color: '#6e6a60', z: 0 }, { depth: 0.2, color: '#45423a', z: 0.16 }, { depth: 0.16, color: '#6e6a60', z: 0.36 },
+], bevel: 0.015, seed: 73 });
+collar.scale.set(1.18, 1.18, 0.75);
+collar.position.set(0, 8.5, 0);
+// the sphere: laminated card plates; two thin dark strata; a warm restaurant equator; a bright crown plate
+const sphereLayers = (() => { const spec = [
+  [0.12, '#8d887c'], [0.13, '#cfc9bb'], [0.15, '#e8e3d5'], [0.05, '#6e6a60'], [0.14, '#ded9cc'], [0.17, '#efead9'], [0.05, '#6e6a60'],
+  [0.15, '#f2edde'], [0.21, '#ffd9a0'], [0.15, '#f2edde'], [0.05, '#6e6a60'], [0.16, '#ded9cc'], [0.15, '#e8e3d5'], [0.05, '#6e6a60'], [0.13, '#cfc9bb'], [0.12, '#8d887c'],
+]; let z = 0; for (const L of spec) { L.push(z); z += L[0]; } return spec.map(([depth, color, z]) => ({ depth, color, z })); })();
+const sphere = extrudedLayerStack(diskPts, { layers: sphereLayers, bevel: 0.02, seed: 6 });
+sphere.scale.set(2.15, 2.15, 1.25);
+sphere.position.set(0, 13.0, 0);
+// antenna: thin four-sided tube, dark metal, with a small red beacon plate at the tip (rare emissive, pre-dawn only)
+const antenna = prismFold([[-0.17, -0.17], [0.17, -0.17], [0.17, 0.17], [-0.17, 0.17]], { h: 4.8, roof: 'flat', paper: H.paper, seed: 88,
+  paints: { wall: (P) => { P.gradient('#5a564e', '#33302a', 0.35); P.marks('hatch', { color: '#141210', alpha: 0.5, size: 0.5, angle: 0.785 }); }, roof: shaftRoofPaint } });
+antenna.position.set(0, 15.2, 0);
+const globeFace = makeCard(Array.from({ length: 40 }, (_, i) => { const a = i / 40 * Math.PI * 2; return [Math.cos(a) * 2.06, Math.sin(a) * 2.06]; }), {
+  paint: (P) => {
+    const { g, box, U } = P, cx = box.x0 + box.w / 2, cy = box.y0 + box.h / 2, R = box.w / 2;
+    const grad = g.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
+    grad.addColorStop(0, '#f2edde'); grad.addColorStop(0.75, '#ded9cc'); grad.addColorStop(1, '#a89f92');
+    g.fillStyle = grad; g.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, box.h + 2);
+    P.draw((gg) => {
+      gg.strokeStyle = P2.rgba(C.ink, 0.32); gg.lineWidth = U * 0.05;
+      for (const rr of [0.38, 0.66, 0.9]) { gg.beginPath(); gg.arc(cx, cy, R * rr, 0, 7); gg.stroke(); }
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.16; gg.beginPath(); gg.moveTo(cx + Math.cos(a) * R * 0.34, cy + Math.sin(a) * R * 0.34); gg.lineTo(cx + Math.cos(a) * R * 0.97, cy + Math.sin(a) * R * 0.97); gg.stroke(); }
+      gg.fillStyle = P2.rgba(C.ink, 0.5);                       // four antenna ports, north hemisphere
+      for (const [px, py] of [[-0.3, -0.55], [0.34, -0.5], [0.06, -0.74], [-0.62, -0.28]]) { gg.beginPath(); gg.arc(cx + px * R, cy + py * R, U * 0.09, 0, 7); gg.fill(); }
+      // the restaurant equator: a warm band with mullions across the midline
+      gg.fillStyle = '#3a2c1c'; gg.fillRect(cx - R, cy - U * 0.21, R * 2, U * 0.42);
+      gg.fillStyle = '#ffd08a'; for (let m = -9; m <= 9; m++) gg.fillRect(cx + m * R * 0.105 - U * 0.055, cy - U * 0.15, U * 0.11, U * 0.3);
+    });
+    P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff';
+      for (let m = -9; m <= 9; m++) gg.fillRect(box.x0 + box.w / 2 + m * box.w * 0.105 * 0.5 * 2 / 2 * 0.525 - U * 0.055, cy - U * 0.15, U * 0.11, U * 0.3); });
+    inner(P, '#ded9cc', 0.22);
+  },
+  seed: 95, folds: [], paper: H.paper });
+globeFace.position.set(0, 13.0, 2.55);
+H.glowing(globeFace);
+const towerNode = new H.THREE.Group();          // all one cast piece: it rises hinged at Alexanderplatz
+towerNode.add(lowerShaft, collar, upperShaft, sphere, antenna, globeFace);
+const beacon = makeCard([[-0.34, 0], [0.34, 0], [0, 0.62]], { paint: (P) => { P.gradient('#d94a3a', '#7a2015', 0.3);
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(P.box.x0 - 2, P.box.y0 - 2, P.box.w + 4, P.box.h + 4); gg.fillStyle = '#fff'; gg.beginPath(); gg.arc(P.box.x0 + P.box.w / 2, P.box.y0 + P.box.h * 0.55, P.box.w * 0.33, 0, 7); gg.fill(); }); }, seed: 91, folds: [], paper: H.paper });
+beacon.position.set(0, 19.8, 0);
+towerNode.add(beacon);
+H.glowing(beacon);
+H.popup(null, null, { node: towerNode, height: 20.4, x: TOWER[0], z: TOWER[1], yaw: 0.5 });
 
 // ---- 2. the Berliner Dom: cream box + patina disk-stack dome -------------------------------------------------------
 const domPaint = (P) => {
@@ -280,8 +348,8 @@ const glide = glideSchedule({ duration: 8, fps: 60, holdStart: 0.5, easeIn: 1.1,
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const cam = (t) => {
   const u = glide(t);
-  const azim = -0.3 + 0.24 * u, dist = 73 - 9 * u, pitch = 47 - 3.5 * u;
-  const tgt = [2 - 4.2 * u, 4.2 + 3.2 * u, -2 - 13 * u];
+  const azim = -0.3 + 0.24 * u, dist = 68 - 11 * u, pitch = 40 - 3.5 * u;
+  const tgt = [2 - 4.2 * u, 5.2 + 2.6 * u, -2 - 13 * u];
   return { tgt, yaw: azim, dist, pitchDeg: pitch, pos: polarCameraPos({ target: tgt, azim, pitchDeg: pitch, dist, time: t }) };
 };
 const check = checkContinuity(cam, { duration: 8, fps: 60 });
@@ -290,7 +358,7 @@ H.setCameraController((t, dt, ctx) => {
   const c = cam(t);
   ctx.target.set(...c.tgt); ctx.camera.position.set(...c.pos); ctx.camera.lookAt(ctx.target);
   ctx.fitShadow(ctx.lights, ctx.target);
-  ctx.setFocus(TOWER[0], 12.6, TOWER[1]);
+  ctx.setFocus(TOWER[0], 16.5, TOWER[1]);
   H.mixMood('predawn', 'dawn', smooth(0.2, 0.88, glide(t)));
 });
 H.cue(0.3, () => H.setOpen(true));
