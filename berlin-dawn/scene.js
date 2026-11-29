@@ -292,8 +292,8 @@ const churchPaint = (P) => {
   P.marks('brick', { color: '#331d12', alpha: 0.6, size: 0.05 });
   const arch = (gg, cx, base, w, h) => { gg.beginPath(); gg.moveTo(cx - w / 2, base); gg.lineTo(cx - w / 2, base - h + w / 2); gg.arc(cx, base - h + w / 2, w / 2, Math.PI, 0); gg.lineTo(cx + w / 2, base); gg.closePath(); };
   P.layer((gg) => { gg.fillStyle = '#2e1c12'; arch(gg, box.x0 + box.w / 2, box.y0 + box.h * 0.78, U * 0.62, U * 1.05); gg.fill(); }, '#2e1c12', { lip: 0.35, depth: 0.35 });
-  P.draw((gg) => { gg.fillStyle = '#ffcf82'; arch(gg, box.x0 + box.w / 2, box.y0 + box.h * 0.78, U * 0.4, U * 0.82); gg.fill(); });
-  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#c8c8c8'; arch(gg, box.x0 + box.w / 2, box.y0 + box.h * 0.78, U * 0.34, U * 0.7); gg.fill(); });
+  P.draw((gg) => { gg.fillStyle = '#ffcf82'; arch(gg, box.x0 + box.w / 2, box.y0 + box.h * 0.78, U * 0.3, U * 0.66); gg.fill(); });
+  P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#c8c8c8'; arch(gg, box.x0 + box.w / 2, box.y0 + box.h * 0.78, U * 0.27, U * 0.6); gg.fill(); });
   inner(P, C.brick, 0.25);
 };
 const churchHandle = H.popup([[-1.75, 0], [1.75, 0], [1.75, 6.3], [0, 7.4], [-1.75, 6.3]], churchPaint, { x: CHURCH[0], z: CHURCH[1], cross: true, yaw: 0.15 });
@@ -618,6 +618,41 @@ for (const [tx, tz, s2] of [[-6.8, -11.5, 0.9], [-9.5, -17.5, 1.15], [7.6, 8.2, 
   H.popup(treePts(s2), treePaint, { x: tx, z: tz, cross: true, yaw: (tx * 7.3) % 3.1, scale: s2 });
 }
 
+// ---- 30. the proscenium: three torn dark cards at the extreme bottom edge, soft in the tilt-shift blur -------------
+const proscPaintA = (P) => { const { g, box, U } = P, r = P2.rng(601); P.gradient('#241f1a', '#12100d', 0.4); P.felt(0.09); };
+H.popup([[-2.6, 0], [2.6, 0], [2.2, 3.1], [1.4, 2.6], [0.3, 3.6], [-0.8, 2.4], [-1.9, 3.3], [-2.4, 2.2]], proscPaintA, { x: -12.5, z: 32.6, yaw: 0.75, res: 0.5 });                                   // near-left tree
+H.popup([[-1.7, 0], [1.7, 0], [1.3, 2.2], [0.5, 1.6], [-0.7, 2.4], [-1.3, 1.4]], proscPaintA, { x: 11.5, z: 33.2, yaw: -0.65, res: 0.5 });                                          // near-right foliage
+H.popup([[-3.4, 0], [3.4, 0], [2.6, 0.9], [0.8, 0.5], [-1.2, 1.05], [-2.8, 0.6]], (P) => { P.gradient('#2e2822', '#171310', 0.35); }, { x: -0.5, z: 33.5, yaw: 0.1, res: 0.5 });   // near ledge
+
+// ---- 31. the sun breaks: a wide warm glow rising behind the eastern roofs, t ~ 3.5-6 ------------------------------------
+const sunCanvas = document.createElement('canvas'); sunCanvas.width = 256; sunCanvas.height = 128;
+const sg2 = sunCanvas.getContext('2d');
+const sgrad2 = sg2.createRadialGradient(128, 108, 4, 128, 108, 122);
+sgrad2.addColorStop(0, 'rgba(255,226,168,1)'); sgrad2.addColorStop(0.4, 'rgba(255,190,120,0.5)'); sgrad2.addColorStop(1, 'rgba(255,180,110,0)');
+sg2.fillStyle = sgrad2; sg2.fillRect(0, 0, 256, 128);
+const sunTex = new H.THREE.CanvasTexture(sunCanvas);
+const sunMat = new H.THREE.MeshBasicMaterial({ map: sunTex, transparent: true, depthWrite: false, blending: H.THREE.AdditiveBlending, opacity: 0 });
+const sunBreak = new H.THREE.Mesh(new H.THREE.PlaneGeometry(46, 16), sunMat);
+sunBreak.position.set(46, 6.2, -44);
+sunBreak.rotation.y = Math.PI * 0.78;
+H.scene.add(sunBreak);
+
+// ---- 32. water glints: six sparks crawling down the Spree with the rising light ------------------------------------------
+const glintCanvas = document.createElement('canvas'); glintCanvas.width = 64; glintCanvas.height = 16;
+const gg2 = glintCanvas.getContext('2d');
+const gl = gg2.createLinearGradient(0, 0, 64, 0);
+gl.addColorStop(0, 'rgba(255,225,170,0)'); gl.addColorStop(0.5, 'rgba(255,232,180,1)'); gl.addColorStop(1, 'rgba(255,225,170,0)');
+gg2.fillStyle = gl; gg2.fillRect(0, 0, 64, 16);
+const glintTex = new H.THREE.CanvasTexture(glintCanvas);
+const glints = [];
+for (let i = 0; i < 6; i++) {
+  const m = new H.THREE.MeshBasicMaterial({ map: glintTex, transparent: true, depthWrite: false, blending: H.THREE.AdditiveBlending, opacity: 0 });
+  const p = new H.THREE.Mesh(new H.THREE.PlaneGeometry(0.9, 0.16), m);
+  p.rotation.x = -Math.PI / 2;
+  H.scene.add(p);
+  glints.push({ mesh: p, seed: P2.rng(641 + i * 13), uz: 4 + (i * 5.2) % 22, speed: 0.09 + 0.05 * P2.rng(651 + i * 5)(), phase: P2.rng(661 + i * 7)() * 6.28 });
+}
+
 // ---- the world's own life: one bird flock, bakery smoke ----------------------------------------------------------------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: 3.6, seed: 77, wind: [0.94, 0.34], box: { w: 70, d: 70, h: 14 } });
 life.flock({ size: 6, every: 16, cross: 9, height: 5.4, span: 95, wing: 0.38, colors: ['#efe6d6', '#d8cbb8'] });
@@ -642,18 +677,21 @@ sweep.position.set(0, 0.03, -19.5);
 H.scene.add(sweep);
 
 H.onStep((t, dt) => {
-  const tramT = Math.min(1, Math.max(0, (t - 0.9) / 7.0));
+  const tramT = Math.min(1, Math.max(0, (t - 1.2) / 6.8));
   const tramE = 1 - Math.pow(1 - tramT, 3.1);           // ease-out travel: enters fast, brakes into the stop
-  const tz = 25.5 + (-6.5 - 25.5) * tramE;
+  const tz = 17.5 + (-6.5 - 17.5) * tramE;
   const tx = streetX(tz);
   const tz2 = tz - 0.8, tx2 = streetX(tz2);
   tram.position.set(tx, 0.05, tz);
   tram.rotation.y = Math.atan2(tx - tx2, tz - tz2);
-  tram.visible = t >= 0.9;
+  tram.visible = t >= 1.2;
   const sweepE = Math.min(1, Math.max(0, (t - 4.2) / 2.3));
   sweepMat.opacity = 0.6 * sweepE * sweepE;                            // warm sheet slides over the plaza as the S3 brakes
   sweep.position.x = train.position.x * 0.42;
   sweep.position.z = -19.5 + sweepE * 1.1;
+  const sunE = Math.min(1, Math.max(0, (t - 3.4) / 2.6));             // the sun breaks behind the eastern roofs
+  sunMat.opacity = 0.72 * Math.pow(sunE, 1.7);
+  for (const g2 of glints) { const gz = -4 - (g2.uz + t * g2.speed * 14) % 26; g2.mesh.position.set(spreeX(gz) + Math.sin(gz * 0.9 + g2.phase) * 0.5, 0.035, gz); g2.mesh.material.opacity = t > 2.6 ? Math.max(0, Math.sin(t * 1.1 + g2.phase)) * 0.85 * sunE : 0; }
   const bargeT = Math.min(1, Math.max(0, (t - 1.6) / 6.4));            // barge enters up-river and glides down
   const bz = -27 + (-4.5 - -27) * bargeT, bx = spreeX(bz);
   const dxF = spreeX(bz + 0.6) - bx;
@@ -674,8 +712,8 @@ const cam = (t) => {
   const u = glide(t);
   const tt = smooth(1.1, 6.3, t);                 // the S-Bahn's own progress into Alexanderplatz (0 until it enters)
   const e = tt * tt * (3 - 2 * tt);               // ease-in-out travel
-  const azim = -0.02 - 0.28 * e + 0.02 * u, dist = 70 - 16 * e, pitch = 30 - 5.5 * e;
-  const tgt = [8 - 8.5 * e, 4.0 + 2.8 * e, -8 - 9 * e];
+  const azim = -0.02 - 0.28 * e + 0.02 * u, dist = 76 - 14 * e, pitch = 31 - 6 * e;
+  const tgt = [8.5 - 9.5 * e, 3.8 + 2.6 * e, -6.5 - 8.5 * e];
   return { tgt, yaw: azim, dist, pitchDeg: pitch, pos: polarCameraPos({ target: tgt, azim, pitchDeg: pitch, dist, time: t }) };
 };
 const check = checkContinuity(cam, { duration: 8, fps: 60 });
@@ -691,7 +729,9 @@ H.cue(0.3, () => H.setOpen(true));
 
 // the score: two bars of felt piano over the dawn (Fmaj7 -> Am, a slow rise, C major world, 66 bpm)
 const SCORE = {
-  bpm: 66, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.4, startOffset: 0.1, fadeIn: 0.8, fadeOut: 1.4,
+  bpm: 66, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.4, startOffset: 0.1, fadeIn: 0.8, fadeOut: 1.6,
+  bells: [{ t: 6.9, midi: 55, vel: 0.62, pan: -0.25, dur: 3.4 }],
+  flourishes: [{ t: 6.15, notes: [88, 92], step: 0.15, vel: 0.32, pan: 0.3 }],
   bars: [
     { beats: 4, chord: [29, 45, 48, 52],   // F A C F (bass first, broken upward)
       bass: [[0, 29, 0.34], [1, 33, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 33, 0.16]],
