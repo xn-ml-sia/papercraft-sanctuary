@@ -1,8 +1,8 @@
 // papercraft / scenes / berlin-dawn / scene.js
-// AN 8-SECOND VERTICAL REEL OF A PAPER BERLIN CITY WAKING UP AT DAWN.
+// A 20-SECOND VERTICAL REEL OF A PAPER BERLIN CITY WAKING UP AT DAWN.
 //
 // PAPER SPEC
-//   BRIEF      paper Berlin at dawn, the city waking. 9:16 Reel, 1080x1920, 8 s, 30 fps. Must: pre-dawn, then first
+//   BRIEF      paper Berlin at dawn, the city waking. 9:16 Reel, 1080x1920, 20 s, 30 fps. Must: pre-dawn, then first
 //              light; street lamps and lit windows cooling off as the sun comes up; the Spree; the Fernsehturm;
 //              the Berliner Dom; Brandenburg Gate far away; two Plattenbauten; a bakery chimney smoking; birds crossing.
 //              No hero (a film). Must not: a sky or horizon anywhere, photoreal glass, a postcard palette.
@@ -16,14 +16,14 @@
 //              the east (mood dawn). The film blends between them as the camera pushes in.
 //   LENS       fov 28, pitch ~46 deg down; one sharp band along the street axis/tower; blur top and bottom; bottom
 //              edge: a bench and a tall lamp card, both soft.
-//   FORMAT     1080x1920, 8 s, 30 fps; safe box x 120-888, y 288-1248 (Meta all-platforms margins); tower in it.
+//   FORMAT     1080x1920, 20 s, 30 fps; safe box x 120-888, y 288-1248 (Meta all-platforms margins); tower in it.
 //   GROUND     printed page: dusty washes; the Spree as a torn teal band; Karl-Liebknecht-Str as a pale ribbon from
 //              the bottom edge to the tower (the leading line); Alexanderplatz as a torn pale plaza; cobble drifts.
 //   LAYOUT     leading line: the street (bottom centre -> tower). Landmarks: Fernsehturm (far top centre), Berliner
 //              Dom (right mid), Brandenburg Gate (far left, flat layers), Marienkirche (centre mid). Groups: two
 //              Plattenbauten flanking the street, cranes by the plaza, trees along the street, a bakery (smoke) low
 //              right. Clearings: the plaza, the river verge bottom left.
-//   MOTION     one committed move: a slow dolly-in and rise (8 s, eased). World rises once on cue at 0.3 s. Smoke
+//   MOTION     one committed move: a slow dolly-in and rise (20 s, eased). World rises once on cue at 0.3 s. Smoke
 //              and birds are the world's own life. Lamps and windows cool as dawn comes.
 //   LIFE       two kinds: birds (one crossing ~5-6 s), chimney smoke (bakery). No insects, no leaves.
 //   TYPES      crosses (tower shaft, church tower, trees, cranes), box folds (Dom body, Plattenbauten, bakery),
@@ -32,7 +32,7 @@
 //   SOUND      none (visual deliverable).
 //   BANNED     sky/horizon/table/book edge anywhere; gloss; stamped repeats; saturated green; postcard colours;
 //              grey shadows; a halo round any card.
-//   QA         capture overview + time=2,5,8 at reel size: tower inside the safe box, no sky, lamps clearly on in
+//   QA         capture overview + time=2,8,14,19 at reel size: tower inside the safe box, no sky, lamps clearly on in
 //              time=2 and off in time=8, shadows navy, one soft sharp band, no card cuts another.
 // ------------------------------------------------------------------------------------------------------------------
 
@@ -111,7 +111,8 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, line, drifts }) 
   line([[-2.5, -6], [-5.5, -10], [-8.5, -14.5], [-11.5, -19.5], [-12.5, -23.5]], 0.72, P2.rgba(C.streetEdge, 0.5));
   line([[-2.5, -6], [-5.5, -10], [-8.5, -14.5], [-11.5, -19.5], [-12.5, -23.5]], 0.48, C.street);
   // zebra crossings on the plaza approaches
-  for (const zc of [[-2.2, -8.5], [1.2, -13.5]]) { for (let i = 0; i < 5; i++) { g.fillStyle = P2.rgba('#efe6d2', 0.6); g.fillRect(X(zc[0] + i * 0.55 - 1.1), Z(zc[1]), 0.34 * ppu, 0.13 * ppu); } }
+  for (const zc of [[-2.2, -8.5], [1.2, -13.5]]) { for (let i = 0; i < 7; i++) { g.fillStyle = P2.rgba('#efe6d2', 0.68); g.fillRect(X(zc[0] + i * 0.55 - 1.65), Z(zc[1]), 0.34 * ppu, 0.13 * ppu); }
+    g.fillStyle = P2.rgba('#efe6d2', 0.4); g.fillRect(X(zc[0] - 2.1), Z(zc[1] + 0.42), 4.2 * ppu, 0.09 * ppu); }
   // Alexanderplatz: two concentric arc dashes round the tower base (compass-rose print)
   for (const [r0, dash] of [[2.6, 0.5], [4.2, 0.34]]) {
     const a0 = -0.5, a1 = Math.PI * 1.15;
@@ -128,12 +129,43 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, line, drifts }) 
     g.beginPath(); g.moveTo(X(x0), Z(z)); g.lineTo(X(x1), Z(z - 1.05)); g.stroke();
   }
   drifts((px, py) => { g.fillStyle = P2.rgba(C.ink, 0.3); g.beginPath(); g.arc(px, py, 0.05 * ppu, 0, 7); g.fill(); }, { n: 420, inside: 0.4 }); // cobbles in drifts
+  // plaza paver arcs: granite ring sheets round the tower base, very faint
+  for (let rr = 3.2; rr <= 9.4; rr += 1.3) {
+    g.strokeStyle = P2.rgba(C.ink, 0.09); g.lineWidth = 0.14 * ppu;
+    g.beginPath(); g.ellipse(X(TOWER[0]), Z(TOWER[1] + 2.8), rr * 1.32 * ppu, rr * 0.68 * ppu, 0, Math.PI * 0.12, Math.PI * 0.88); g.stroke();
+  }
+  // manhole rings where the service crews rise
+  for (const [mx, mz] of [[1.6, 4.2], [-0.4, -6.3]]) {
+    g.strokeStyle = P2.rgba(C.ink, 0.55); g.lineWidth = 0.07 * ppu;
+    g.beginPath(); g.arc(X(mx), Z(mz), 0.3 * ppu, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(X(mx) - 0.3 * ppu, Z(mz)); g.lineTo(X(mx) + 0.3 * ppu, Z(mz)); g.moveTo(X(mx), Z(mz) - 0.3 * ppu); g.lineTo(X(mx), Z(mz) + 0.3 * ppu); g.stroke();
+  }
+  // drain grates hugging the street edges
+  for (const dz of [5.5, -10.5]) {
+    const gx = streetX(dz);
+    for (const side of [-1, 1]) {
+      g.fillStyle = P2.rgba(C.ink, 0.6); g.fillRect(X(gx + side * 1.52) - 0.42 * ppu, Z(dz) - 0.09 * ppu, 0.84 * ppu, 0.18 * ppu);
+      g.fillStyle = P2.rgba('#efe6d2', 0.22); for (let k = 0; k < 4; k++) g.fillRect(X(gx + side * 1.52) - 0.34 * ppu + k * 0.2 * ppu, Z(dz) - 0.06 * ppu, 0.07 * ppu, 0.12 * ppu);
+    }
+  }
+  // crackle network: three long jagged faults across the street granite
+  for (const [cx, cz, len, seed] of [[-0.2, 8.5, 6.5, 91], [1.2, -3.5, 5.2, 93], [-1.8, -14.5, 4.2, 95]]) {
+    const rr = P2.rng(seed); let px = X(cx), py = Z(cz); g.strokeStyle = P2.rgba(C.ink, 0.4); g.lineWidth = 0.06 * ppu; g.beginPath(); g.moveTo(px, py);
+    for (let k = 0; k < 9; k++) { px += (rr() - 0.5) * 1.7 * ppu; py += (0.35 + rr() * 0.5) * ppu * 0.55; g.lineTo(px, py); }
+    g.stroke();
+  }
+  // paper scraps + the occasional fallen poster
+  for (let k = 0; k < 7; k++) {
+    const rr = P2.rng(400 + k * 3), sx = streetX(8 - k * 5.4) + (rr() - 0.5) * 6.2, sz = 8 - k * 5.4 + (rr() - 0.5) * 3;
+    const w = (0.16 + rr() * 0.22) * ppu, h = w * (0.6 + rr() * 0.5), rot = rr() * 1.2 - 0.6;
+    g.save(); g.translate(X(sx), Z(sz)); g.rotate(rot); g.fillStyle = P2.rgba('#efe6d2', 0.5); g.fillRect(-w / 2, -h / 2, w, h); g.restore();
+  }
   // twin tram rails: two parallel curves hugging the street's left edge
   line(STREET.map(([x, z]) => [x - 0.35, z]), 0.055, P2.rgba(C.ink, 0.6));
   line(STREET.map(([x, z]) => [x + 0.35, z]), 0.055, P2.rgba(C.ink, 0.6));
   // worn patches: darker sweeps where boots and tyres polish the granite
   for (const [wx, wz, wr] of [[0.5, 3, 2.6], [-1.5, -6, 3.4], [3, 10, 2.1]]) { const grd = g.createRadialGradient(X(wx), Z(wz), 2, X(wx), Z(wz), wr * ppu); grd.addColorStop(0, P2.rgba(C.ink, 0.17)); grd.addColorStop(1, P2.rgba(C.ink, 0)); g.fillStyle = grd; g.fillRect(X(wx - wr), Z(wz) - wr * ppu, wr * 2 * ppu, wr * 2.2 * ppu); }
-}, { ppu: 22, seed: 31 });
+}, { ppu: 46, seed: 31 });
 
 // ---- shared print helpers (this world's inks) --------------------------------------------------------------------
 const inner = (P, col, a = 0.3) => P.innerShade(P2.shade(col, -0.5), { alpha: a, blurPx: 12 });
@@ -266,9 +298,21 @@ const dome = extrudedLayerStack(diskPts, { layers: [
   { depth: 0.38, color: C.patina, z: 0.84 }, { depth: 0.34, color: '#7fae94', z: 1.22 }, { depth: 0.3, color: C.patina, z: 1.56 },
   { depth: 0.2, color: C.patinaDark, z: 1.86 }, { depth: 0.15, color: '#87b498', z: 2.06 },
 ], bevel: 0.025, seed: 22 });
-dome.scale.set(3.15, 3.15, 0.78);
+dome.scale.set(2.6, 2.6, 0.78);
 dome.position.set(0, 4.6, 0);
 domHandle.group.add(dome);
+// a printed face card in front of the lamination: radial ribs, ring, dark oculus (as the tower globe)
+const domeFacePts = Array.from({ length: 26 }, (_, i) => { const a = i / 26 * Math.PI * 2; return [Math.cos(a) * 2.34, Math.sin(a) * 2.34]; });
+const domeFace = makeCard(domeFacePts, { paint: (P) => { P.gradient('#87b498', '#3e5c4e', 0.35);
+  P.draw((gg) => { const { box } = P; const cx = box.x0 + box.w / 2, cy = box.y0 + box.h / 2, R = box.w / 2;
+    gg.strokeStyle = 'rgba(24,32,28,.7)'; gg.lineWidth = box.w * 0.016;
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; gg.beginPath(); gg.moveTo(cx, cy); gg.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); gg.stroke(); }
+    gg.lineWidth = box.w * 0.02; gg.beginPath(); gg.arc(cx, cy, R * 0.58, 0, 7); gg.stroke();
+    gg.fillStyle = '#1e2822'; gg.beginPath(); gg.arc(cx, cy, R * 0.16, 0, 7); gg.fill();
+    gg.strokeStyle = 'rgba(240,230,210,.34)'; gg.lineWidth = box.w * 0.028; gg.beginPath(); gg.arc(cx, cy, R * 0.93, 0, 7); gg.stroke();
+  }); }, seed: 23, folds: [], paper: H.paper });
+domeFace.position.set(0, 4.6, 1.82);
+domHandle.group.add(domeFace);
 
 // ---- 3. the far skyline: stepped tenement silhouettes, low and muted, closing the top of the frame -----------------
 const skylinePaint = (P, base) => { P.gradient(base, P2.shade(base, -0.3), 0.35); P.felt(0.12); };
@@ -404,6 +448,11 @@ train.position.set(30, TRAIN_Y, -17);
 train.userData.x0 = 30; train.userData.xStop = 5.2;   // enters from frame-right, halts before the tower
 H.scene.add(train);   // rises with the world is impossible mid-route: hidden until it stands
 H.glowing(carA); H.glowing(carB);
+const train2 = train.clone(true);                // the return service, same two-car set
+train2.scale.setScalar(0.94);
+train2.visible = false;
+train2.position.set(train.userData.xStop, TRAIN_Y, -17);
+H.scene.add(train2);
 
 // ---- 10. the BVG tram M4 on Karl-Liebknecht-Str: enters bottom frame, decelerates into the plaza stop --------------
 const tramPaint = (P) => { P.gradient('#f2c230', '#d8a01e', 0.4);
@@ -529,6 +578,12 @@ H.glowing(uCube);
 const alexanderhaus = boxFold({ w: 8.5, wallH: 2.7, roofH: 0.1, seed: 471, paper: H.paper, paints: {
   front: (P) => { const { g, box, U } = P; P.gradient('#cfc9bb', '#a89f92', 0.4);
     P.layer((gg) => { gg.fillStyle = '#241f1a'; for (let i = 0; i < 12; i++) { const x = box.x0 + box.w * (0.045 + i * 0.082); gg.fillRect(x, box.y0 + box.h * 0.14, box.w * 0.026, box.h * 0.68); } }, '#cfc9bb', { lip: 0.25, depth: 0.25 });
+    P.draw((gg) => { const dx = box.x0 + box.w * 0.5;
+      gg.fillStyle = '#1a1712'; gg.beginPath(); gg.arc(dx, box.y0 + box.h * 0.86, box.w * 0.055, Math.PI, 0); gg.fill(); gg.fillRect(dx - box.w * 0.055, box.y0 + box.h * 0.86, box.w * 0.11, box.h * 0.14);
+      gg.fillStyle = '#8a7a4a'; gg.fillRect(dx - box.w * 0.055, box.y0 + box.h * 0.985, box.w * 0.11, box.h * 0.018);   // brass kick plate
+      const pr = P2.rng(477); for (let k = 0; k < 3; k++) { const px = box.x0 + box.w * (0.12 + pr() * 0.7), py = box.y0 + box.h * (0.3 + pr() * 0.35), pw = box.w * 0.06, ph = pw * (1.2 + pr() * 0.7); gg.fillStyle = ['#a33024', '#2e4a6e', '#c8b878'][Math.floor(pr() * 3)]; gg.fillRect(px, py, pw, ph); gg.fillStyle = 'rgba(240,230,210,.75)'; gg.fillRect(px + pw * 0.12, py + ph * 0.16, pw * 0.76, ph * 0.3); }   // torn posters
+      gg.fillStyle = 'rgba(232,226,208,.6)'; gg.font = `600 ${Math.floor(box.h * 0.055)}px 'Arial',sans-serif`; gg.textAlign = 'center'; gg.fillText('ALEXANDERHAUS', dx, box.y0 + box.h * 0.115);
+    });
     P.glow((gg) => { gg.fillStyle = '#000'; gg.fillRect(box.x0 - 2, box.y0 - 2, box.w + 4, box.h + 4); gg.fillStyle = '#fff'; for (let i = 0; i < 12; i += 3) gg.fillRect(box.x0 + box.w * (0.045 + i * 0.082), box.y0 + box.h * 0.14, box.w * 0.026, box.h * 0.68); }); },
   gable: (P) => { P.gradient('#a89f92', '#7d766c', 0.4); }, roof: (P) => { P.gradient('#33302a', '#221f1a', 0.5); },
 } });
@@ -551,6 +606,51 @@ const kiosk = boxFold({ w: 1.7, wallH: 1.35, roofH: 0.3, seed: 481, paper: H.pap
   gable: (P) => { P.gradient('#c9c2b0', '#a89f92', 0.4); }, roof: (P) => { P.gradient('#a33024', '#6e2015', 0.4); },
 } });
 H.popup(null, null, { node: kiosk, height: 1.65, x: 3.6, z: -20.5, yaw: 0.55 });
+
+// ---- 19a. the Litfaßsäule: Berlin's advertising column, ringed with poster bands ------------------------------------
+const litfass = prismFold(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [Math.cos(a) * 0.34, Math.sin(a) * 0.34]; }), { h: 2.1, roof: 'flat', paper: H.paper, seed: 485, paints: {
+  wall: (P) => { const { g, box, U } = P; P.gradient('#3a342c', '#241f1a', 0.3);
+    P.draw((gg) => { const pr = P2.rng(487); const bands = 4; const bh = box.h / (bands + 0.6);
+      for (let b = 0; b < bands; b++) { const y0 = box.y0 + bh * (0.5 + b);
+        for (let i = 0; i < 3; i++) { const pw = box.w / 3.15, ph = bh * 0.78, px = box.x0 + i * pw;
+          gg.fillStyle = ['#a33024', '#2e4a6e', '#c8b878', '#4a6e4e'][Math.floor(pr() * 4)]; gg.fillRect(px + 2, y0, pw - 4, ph);
+          gg.fillStyle = 'rgba(240,230,210,.8)'; gg.fillRect(px + pw * 0.18, y0 + ph * 0.14, pw * 0.64, ph * 0.26); }
+        gg.fillStyle = 'rgba(0,0,0,.4)'; gg.fillRect(box.x0 - 1, y0 - 1.5, box.w + 2, 1.5); }
+      gg.fillStyle = '#c8b878'; gg.fillRect(box.x0 - 1, box.y0 + box.h * 0.06, box.w + 2, box.h * 0.05); }); },
+  roof: (P) => { P.gradient('#556052', '#2e332b', 0.4); } } });
+const litCap = extrudedLayerStack(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [Math.cos(a) * 0.4, Math.sin(a) * 0.4]; }), { layers: [{ depth: 0.16, color: '#4a5446', z: 0 }, { depth: 0.12, color: '#6a7562', z: 0.16 }, { depth: 0.1, color: '#39412f', z: 0.28 }], bevel: 0.008, seed: 486 });
+const litfassG = new H.THREE.Group();
+litCap.position.y = 2.1; litfassG.add(litfass, litCap);
+H.popup(null, null, { node: litfassG, height: 2.3, x: -4.7, z: -1.2, yaw: 0.4 });
+
+// ---- 19c. a bicycle leaning at the viaduct pier -------------------------------------------------------------------------
+const bike = makeCard([[-0.42, 0], [0.42, 0], [0.42, 0.62], [-0.42, 0.62]], { paint: (P) => {
+  P.draw((gg) => { gg.strokeStyle = '#1c1a16'; gg.lineWidth = P.U * 0.05;
+    gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.22, P.box.y0 + P.box.h * 0.78, P.box.w * 0.155, 0, 7); gg.stroke();
+    gg.beginPath(); gg.arc(P.box.x0 + P.box.w * 0.78, P.box.y0 + P.box.h * 0.78, P.box.w * 0.155, 0, 7); gg.stroke();
+    gg.beginPath(); gg.moveTo(P.box.x0 + P.box.w * 0.22, P.box.y0 + P.box.h * 0.78); gg.lineTo(P.box.x0 + P.box.w * 0.45, P.box.y0 + P.box.h * 0.32); gg.lineTo(P.box.x0 + P.box.w * 0.62, P.box.y0 + P.box.h * 0.78); gg.lineTo(P.box.x0 + P.box.w * 0.35, P.box.y0 + P.box.h * 0.78); gg.closePath(); gg.stroke();
+    gg.beginPath(); gg.moveTo(P.box.x0 + P.box.w * 0.62, P.box.y0 + P.box.h * 0.78); gg.lineTo(P.box.x0 + P.box.w * 0.78, P.box.y0 + P.box.h * 0.78); gg.moveTo(P.box.x0 + P.box.w * 0.45, P.box.y0 + P.box.h * 0.32); gg.lineTo(P.box.x0 + P.box.w * 0.38, P.box.y0 + P.box.h * 0.22); gg.stroke(); }); }, seed: 497, folds: [], paper: H.paper });
+H.popup(null, null, { node: bike, height: 0.62, x: 4.6, z: -13.6, yaw: 0.5 });
+
+// ---- 19d. string lights across the street at the halt — warm beads on a catenary ----------------------------------------
+const stringTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 80; const gg = c.getContext('2d');
+  gg.clearRect(0, 0, 512, 80);
+  gg.strokeStyle = '#241f1a'; gg.lineWidth = 2.2;
+  gg.beginPath(); gg.moveTo(6, 8); gg.quadraticCurveTo(256, 74, 506, 8); gg.stroke();
+  for (let i = 0; i <= 10; i++) { const t = i / 10, x = 6 + t * 500, y = 8 + (1 - Math.pow(2 * t - 1, 2)) * 52; const r = 3 + Math.sin(i * 2.7) * 0.7;
+    const grd = gg.createRadialGradient(x, y, 0.4, x, y, 7.6); grd.addColorStop(0, 'rgba(255,214,138,1)'); grd.addColorStop(0.45, 'rgba(255,190,105,.8)'); grd.addColorStop(1, 'rgba(255,190,105,0)');
+    gg.fillStyle = grd; gg.beginPath(); gg.arc(x, y, 7.6, 0, 7); gg.fill(); }
+  const t = new H.THREE.CanvasTexture(c); return t; })();
+for (const [x, z, yaw, len] of [[-4.0, 2.2, 0.14, 8.4], [4.3, 3.4, -0.1, 7.2]]) {
+  const sp = new H.THREE.Mesh(new H.THREE.PlaneGeometry(len, 1.15), new H.THREE.MeshBasicMaterial({ map: stringTex, transparent: true, depthWrite: false, side: H.THREE.DoubleSide }));
+  sp.position.set(x, 2.62, z); sp.rotation.y = yaw; H.scene.add(sp);
+}
+
+// ---- 19e. one more far-silhouette row beyond the Spree: church spire + chimney stack -----------------------------------
+for (const [fx, fz, fw, fh, fd, seed] of [[-16, -52, 5.5, 7.5, 4, 601], [12, -54, 3.5, 9, 3, 602], [-4, -53, 8, 5.2, 4, 603], [22, -52, 4, 6, 3.4, 604]]) {
+  const m = new H.THREE.Mesh(new H.THREE.BoxGeometry(fw, fh, fd), new H.THREE.MeshStandardMaterial({ color: '#4a4038', roughness: 0.95, metalness: 0.02 }));
+  m.position.set(fx, fh / 2, fz); H.scene.add(m);
+}
 
 // ---- 20. Museumsinsel silhouettes on the far bank: Bode (dome), Pergamon (stepped arch), Nationalgalerie (fronton) ------
 const museumPaint = (P, base) => { const { g, box, U } = P; P.gradient(base, P2.shade(base, -0.35), 0.4);
@@ -698,61 +798,69 @@ sweep.position.set(0, 0.03, -19.5);
 H.scene.add(sweep);
 
 H.onStep((t, dt) => {
-  const tramT = Math.min(1, Math.max(0, (t - 1.2) / 6.8));
+  const tramT = Math.min(1, Math.max(0, (t - 2.6) / 8.6));
   const tramE = 1 - Math.pow(1 - tramT, 3.1);           // ease-out travel: enters fast, brakes into the stop
   const tz = 17.5 + (-6.5 - 17.5) * tramE;
   const tx = streetX(tz);
   const tz2 = tz - 0.8, tx2 = streetX(tz2);
   tram.position.set(tx, 0.05, tz);
   tram.rotation.y = Math.atan2(tx - tx2, tz - tz2);
-  tram.visible = t >= 1.2;
-  const sweepE = Math.min(1, Math.max(0, (t - 4.2) / 2.3));
+  tram.visible = t >= 2.6;
+  const sweepE = Math.min(1, Math.max(0, (t - 7.6) / 2.6));
   sweepMat.opacity = 0.6 * sweepE * sweepE;                            // warm sheet slides over the plaza as the S3 brakes
   sweep.position.x = train.position.x * 0.42;
   sweep.position.z = -19.5 + sweepE * 1.1;
-  const sunE = Math.min(1, Math.max(0, (t - 3.4) / 2.6));             // the sun breaks behind the eastern roofs
+  const sunE = Math.min(1, Math.max(0, (t - 9.4) / 4.2));             // the sun breaks behind the eastern roofs
   sunMat.opacity = 0.72 * Math.pow(sunE, 1.7);
   for (const g2 of glints) { const gz = -4 - (g2.uz + t * g2.speed * 14) % 26; g2.mesh.position.set(spreeX(gz) + Math.sin(gz * 0.9 + g2.phase) * 0.5, 0.035, gz); g2.mesh.material.opacity = t > 2.6 ? Math.max(0, Math.sin(t * 1.1 + g2.phase)) * 0.85 * sunE : 0; }
-  const bargeT = Math.min(1, Math.max(0, (t - 1.6) / 6.4));            // barge enters up-river and glides down
+  const bargeT = Math.min(1, Math.max(0, (t - 2.2) / 9.0));            // barge enters up-river and glides down
   const bz = -27 + (-4.5 - -27) * bargeT, bx = spreeX(bz);
   const dxF = spreeX(bz + 0.6) - bx;
   bargeG.position.set(bx, 0.06, bz);
   bargeG.rotation.y = Math.atan2(dxF, 0.6) - Math.PI / 2;
-  bargeG.visible = t >= 1.6;
-  const e = (() => { const tt = smooth(1.1, 6.3, t); return tt * tt * (3 - 2 * tt); })();
+  bargeG.visible = t >= 2.2;
+  const e = (() => { const tt = smooth(1.6, 9.0, t); return tt * tt * (3 - 2 * tt); })();
   train.position.x = train.userData.x0 + (train.userData.xStop - train.userData.x0) * e;
-  train.visible = t >= 0.85;                     // it enters frame-right only once the world stands
+  train.visible = t >= 1.6;                      // it enters frame-right only once the world stands
+  // the return service: another pair of lights exits to the right as the dawn comes up
+  if (train2) {
+    const depT = Math.min(1, Math.max(0, (t - 13.4) / 3.6));
+    const de = 1 - Math.pow(1 - depT, 2.1);
+    train2.position.set(train.userData.xStop + de * 30, TRAIN_Y, -17);
+    train2.visible = t >= 13.4 && depT < 1;
+  }
   life.update(dt, H.target);
 });
 H.onRestart(() => life.reset(H.target));
 
 // ---- the film: one committed dolly-in and rise, pre-dawn into first light ----------------------------------------------
-const glide = glideSchedule({ duration: 8, fps: 60, holdStart: 0.5, easeIn: 1.1, easeOut: 1.7, holdEnd: 1.1 });
+const glide = glideSchedule({ duration: 20, fps: 60, holdStart: 0.6, easeIn: 2.6, easeOut: 4.3, holdEnd: 2.9 });
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const cam = (t) => {
   const u = glide(t);
-  const tt = smooth(1.1, 6.3, t);                 // the S-Bahn's own progress into Alexanderplatz (0 until it enters)
+  const tt = smooth(1.6, 9.0, t);                 // the S-Bahn's own progress into Alexanderplatz (0 until it enters)
   const e = tt * tt * (3 - 2 * tt);               // ease-in-out travel
-  const azim = -0.02 - 0.28 * e + 0.02 * u, dist = 92 - 16 * e, pitch = 31 - 6 * e;
-  const tgt = [8.5 - 9.5 * e, 3.8 + 2.6 * e, -6.5 - 8.5 * e];
+  const azim = -0.02 - 0.27 * e + 0.015 * u, dist = 97 - 17 * e, pitch = 32 - 6.5 * e;
+  const tgt = [9.0 - 10.0 * e, 3.8 + 2.7 * e, -6.5 - 8.5 * e];
   return { tgt, yaw: azim, dist, pitchDeg: pitch, pos: polarCameraPos({ target: tgt, azim, pitchDeg: pitch, dist, time: t }) };
 };
-const check = checkContinuity(cam, { duration: 8, fps: 60 });
+const check = checkContinuity(cam, { duration: 20, fps: 60 });
 if (!check.ok) console.warn('camera path jumps', check.issues);
 H.setCameraController((t, dt, ctx) => {
   const c = cam(t);
   ctx.target.set(...c.tgt); ctx.camera.position.set(...c.pos); ctx.camera.lookAt(ctx.target);
   ctx.fitShadow(ctx.lights, ctx.target);
   ctx.setFocus(TOWER[0], 16.5, TOWER[1]);
-  H.mixMood('predawn', 'dawn', smooth(0.2, 0.88, glide(t)));
+  H.mixMood('predawn', 'dawn', smooth(0.25, 0.94, glide(t)));
 });
 H.cue(0.3, () => H.setOpen(true));
 
 // the score: two bars of felt piano over the dawn (Fmaj7 -> Am, a slow rise, C major world, 66 bpm)
 const SCORE = {
-  bpm: 66, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.4, startOffset: 0.1, fadeIn: 0.8, fadeOut: 1.6,
-  bells: [{ t: 6.9, midi: 55, vel: 0.62, pan: -0.25, dur: 3.4 }],
-  flourishes: [{ t: 6.15, notes: [88, 92], step: 0.15, vel: 0.32, pan: 0.3 }],
+  bpm: 60, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.6, startOffset: 0.1, fadeIn: 1.0, fadeOut: 2.6,
+  bells: [{ t: 14.6, midi: 55, vel: 0.62, pan: -0.25, dur: 4.2 }, { t: 16.2, midi: 62, vel: 0.45, pan: 0.22, dur: 3.6 }],
+  flourishes: [{ t: 7.6, notes: [84, 91], step: 0.32, vel: 0.5, pan: 0.6 },   // the M4's ding-ding at the corner
+               { t: 13.1, notes: [88, 92], step: 0.16, vel: 0.3, pan: 0.3 }],
   bars: [
     { beats: 4, chord: [29, 45, 48, 52],   // F A C F (bass first, broken upward)
       bass: [[0, 29, 0.34], [1, 33, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 33, 0.16]],
@@ -760,6 +868,12 @@ const SCORE = {
     { beats: 4, chord: [28, 45, 48, 55],   // E leading into Am (the breath before arrival)
       bass: [[0, 28, 0.32], [1, 31, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 31, 0.16]],
       melody: [[0, 69, 0.26], [2, 72, 0.23], [3, 76, 0.18]] },
+    { beats: 4, chord: [26, 41, 45, 50],   // D minor — the held breath before the sun
+      bass: [[0, 26, 0.3], [1.5, 29, 0.18], [2, 33, 0.2], [2.5, 38, 0.16], [3.5, 29, 0.16]],
+      melody: [[0, 65, 0.24], [2, 69, 0.22], [3, 72, 0.16]] },
+    { beats: 4, chord: [29, 45, 48, 52],   // Fmaj7 returns — dawn lands on the tower
+      bass: [[0, 29, 0.34], [1, 33, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 33, 0.16]],
+      melody: [[0, 67, 0.28], [1.5, 72, 0.24], [3, 76, 0.18]] },
   ],
 };
 H.setMusicRenderer((sec, sr, from) => renderScoreOffline(SCORE, sec, { sampleRate: sr, from }));
