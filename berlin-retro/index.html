@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RELAY WARD · BERLIN OST — Port FM</title>
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- HUD: top chrome -->
+<div id="hud-top">
+  <div class="hud-brand"><span class="dot"></span>RELAY WARD <em>· BERLIN OST</em></div>
+  <div class="hud-radio"><span class="eq"><i></i><i></i><i></i><i></i></span> PORT FM · Ballast Current</div>
+  <div class="hud-right"><button id="btn-audio" class="hud-btn">Audio on</button><button id="btn-menu" class="hud-btn">Menu</button></div>
+</div>
+
+<!-- HUD: bottom-left dispatch + minimap -->
+<div id="hud-bl">
+  <div id="dispatch">
+    <div class="dispatch-head"><span class="tag">DISPATCH</span><span class="freq">SOUTH LOCK / DISPATCH</span><span class="stub">▮▯▮▮</span></div>
+    <div id="dispatch-text">Stand by. Ballast Current on air.</div>
+    <div class="dispatch-foot"><span id="dispatch-time">22:41</span><span class="log-chip">Log <i>▸</i></span></div>
+  </div>
+  <canvas id="minimap" width="180" height="180"></canvas>
+</div>
+
+<!-- HUD: bottom-right instruments -->
+<div id="hud-br">
+  <div id="objective">Berth 06 <span id="obj-dist">540 m</span></div>
+  <canvas id="speedo" width="190" height="190"></canvas>
+  <div id="gear">N</div>
+  <div id="nitro-wrap"><span>NITRO</span><div id="nitro-bar"><div id="nitro-fill"></div></div><span class="shift">Shift</span></div>
+</div>
+
+<div id="hud-bl2" class="hidden"></div>
+<div id="toast"></div>
+<div id="start-veil" style="transition: opacity .6s ease">
+  <div class="veil-inner">
+    <div class="veil-kicker">PORT FM · Ballast Current</div>
+    <h1>RELAY WARD</h1>
+    <div class="veil-sub">BERLIN OST — SPREEUFER HAFEN</div>
+    <div class="veil-brief">Berth 06 holds the boxed pair for Crew.<br/>Drive the harbour road. Mind the rain.</div>
+    <button id="btn-start">ENGINE START</button>
+    <div class="veil-hint">W A S D drive · Shift nitro · C camera · M mute</div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
