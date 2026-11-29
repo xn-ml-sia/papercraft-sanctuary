@@ -73,7 +73,7 @@ const MOODS = {
 };
 
 const H = createHarness({
-  bounds: { x0: -56, x1: 56, z0: -58, z1: 34 },
+  bounds: { x0: -56, x1: 78, z0: -58, z1: 34 },
   ground: C.ground,
   stock: '#ece6da',
   moods: MOODS,
@@ -148,6 +148,8 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, line, drifts }) 
       g.fillStyle = P2.rgba('#efe6d2', 0.22); for (let k = 0; k < 4; k++) g.fillRect(X(gx + side * 1.52) - 0.34 * ppu + k * 0.2 * ppu, Z(dz) - 0.06 * ppu, 0.07 * ppu, 0.12 * ppu);
     }
   }
+  // field boundary strokes beyond the city edge — hedge lines running north–south
+  for (let k = 0; k < 6; k++) { const fx = 60 + k * 3.4; g.strokeStyle = P2.rgba(C.ink, 0.35); g.lineWidth = 0.08 * ppu; g.beginPath(); g.moveTo(X(fx), Z(H.bounds.z0 + 4)); g.lineTo(X(fx + 1.2), Z(H.bounds.z1 - 2)); g.stroke(); }
   // crackle network: three long jagged faults across the street granite
   for (const [cx, cz, len, seed] of [[-0.2, 8.5, 6.5, 91], [1.2, -3.5, 5.2, 93], [-1.8, -14.5, 4.2, 95]]) {
     const rr = P2.rng(seed); let px = X(cx), py = Z(cz); g.strokeStyle = P2.rgba(C.ink, 0.4); g.lineWidth = 0.06 * ppu; g.beginPath(); g.moveTo(px, py);
@@ -721,6 +723,53 @@ for (const [fx, fz, fw, fh, fd, seed] of [[-16, -52, 5.5, 7.5, 4, 601], [12, -54
   m.position.set(fx, fh / 2, fz); H.scene.add(m);
 }
 
+// ---- 27. the outskirts: silos, a grain elevator, a hamlet and one brick factory, far east of the line ─────────────
+const outskirts = new H.THREE.Group(); outskirts.visible = false;
+{
+  const siloPaint = (P) => { P.gradient('#8f8980', '#5d574f', 0.4); P.marks('hatch', { color: '#241f1a', alpha: 0.35, size: 0.3, angle: 0 }); };
+  for (const [sx, sz, r, h, seed] of [[74, -14.5, 1.1, 3.6, 701], [77.2, -13.2, 1.1, 4.4, 702], [80.4, -14, 0.95, 3.1, 703]]) {
+    const silo = prismFold(oct(r, 0), { h, roof: 'flat', paper: H.paper, seed, paints: { wall: siloPaint, roof: (P) => { P.gradient('#55504a', '#332f2a', 0.4); } } });
+    silo.position.set(sx, 0, sz); outskirts.add(silo);
+  }
+  const elevator = boxFold({ w: 2.6, wallH: 5.2, roofH: 0.3, seed: 713, paper: H.paper, paints: {
+    front: (P) => { P.gradient('#837d72', '#554f47', 0.4); P.marks('hatch', { color: '#1c1815', alpha: 0.4, size: 0.16, angle: 0 });
+      P.draw((gg) => { gg.fillStyle = '#ffb45a'; gg.globalAlpha = 0.85; for (let k = 0; k < 2; k++) gg.fillRect(P.box.x0 + P.box.w * (0.28 + k * 0.4), P.box.y0 + P.box.h * 0.12, P.box.w * 0.1, P.box.h * 0.07); gg.globalAlpha = 1; }); },
+    gable: (P) => { P.gradient('#453f38', '#2a2620', 0.4); }, roof: (P) => { P.gradient('#55504a', '#332f2a', 0.4); },
+  } });
+  elevator.position.set(71, 0, -17.4); outskirts.add(elevator);
+  for (const [hx, hz, seed] of [[73.5, 0.5, 721], [78.5, 3.2, 722], [83, -2, 723], [88.5, 1.5, 724]]) {
+    const cottage = boxFold({ w: 1.7, wallH: 1.05, roofH: 0.62, seed, paper: H.paper, paints: {
+      front: (P) => { P.gradient('#6f675c', '#4a4238', 0.4); P.draw((gg) => { gg.fillStyle = '#ffd9a0'; gg.fillRect(P.box.x0 + P.box.w * 0.32, P.box.y0 + P.box.h * 0.34, P.box.w * 0.22, P.box.h * 0.3); }); },
+      gable: (P) => { P.gradient('#33291f', '#241c14', 0.4); }, roof: (P) => { P.gradient('#241f1a', '#151210', 0.5); },
+    } });
+    cottage.position.set(hx, 0, hz); outskirts.add(cottage);
+  }
+  const factory = boxFold({ w: 3.4, wallH: 1.7, roofH: 0.12, seed: 731, paper: H.paper, paints: {
+    front: (P) => { P.gradient('#57443a', '#332a24', 0.4); P.marks('brick', { color: '#160d08', alpha: 0.55, size: 0.06 });
+      P.draw((gg) => { gg.fillStyle = '#ffb45a'; gg.globalAlpha = 0.7; for (let k = 0; k < 2; k++) gg.fillRect(P.box.x0 + P.box.w * (0.2 + k * 0.42), P.box.y0 + P.box.h * 0.45, P.box.w * 0.12, P.box.h * 0.3); gg.globalAlpha = 1; }); },
+    gable: (P) => { P.gradient('#241612', '#160d08', 0.4); }, roof: (P) => { P.gradient('#2a211a', '#171310', 0.5); },
+  } });
+  factory.position.set(77.5, 0, -8.2); outskirts.add(factory);
+  const stack = makeCard([[-0.15, 0], [0.15, 0], [0.09, 2.5], [-0.09, 2.5]], { paint: (P) => { P.gradient('#33241d', '#241612', 0.4); }, seed: 732, folds: [], paper: H.paper });
+  stack.position.set(76.6, 0, -8.2); outskirts.add(stack);
+  // hedge row cards along the field boundary
+  const hedgeMat = new H.THREE.MeshStandardMaterial({ color: '#39443a', roughness: 1 });
+  for (let k = 0; k < 9; k++) { const hedge = new H.THREE.Mesh(new H.THREE.BoxGeometry(1.6, 0.5 + (k % 3) * 0.18, 0.5), hedgeMat); hedge.position.set(58.5 + k * 4.4, 0.35, -26.5 - (k % 2) * 2.5); outskirts.add(hedge); }
+  // the Spree's far bank reaches further east
+  const farbank2 = new H.THREE.Mesh(new H.THREE.BoxGeometry(70, 2.6, 5), new H.THREE.MeshStandardMaterial({ color: '#1e222c', roughness: 0.9, fog: false }));
+  farbank2.position.set(78, 1.3, -121); outskirts.add(farbank2);
+}
+H.scene.add(outskirts);
+outskirts.traverse((o) => { if (o.material && o.material.color) { o.material.userData.__seasonBase = o.material.color.clone(); } });
+H.onStep((t) => { outskirts.visible = t >= 0.35; });
+// the far eastern skyline row — the horizon keeps going
+skyline.push(
+  { pts: [[-5.2, 0], [5.2, 0], [5.2, 3.0], [2.2, 4.1], [-5.2, 3.0]], x: 76, z: -33.5, c: '#57504a', yaw: -0.7 },
+  { pts: [[-4.4, 0], [4.4, 0], [4.4, 2.4], [1.2, 3.4], [-4.4, 2.4]], x: 85, z: -35, c: '#4f4942', yaw: -0.8 },
+  { pts: [[-5.0, 0], [5.0, 0], [5.0, 2.7], [0, 4.0], [-5.0, 2.7]], x: 94, z: -33.5, c: '#45403a', yaw: -0.9 },
+  { pts: [[-4.2, 0], [4.2, 0], [4.2, 2.1], [0.8, 3.0], [-4.2, 2.1]], x: 102, z: -34.5, c: '#3f3a34', yaw: -1.0 },
+);
+
 // ---- the 100x pass: instanced micro-furniture — hundreds of new objects, ~4 draw calls total ─────────────────────
 // The honest ceiling of this pipeline is not instance count, it is draw calls and print Mpx; so the crowd arrives as instanced cards.
 const dummy = new H.THREE.Object3D();
@@ -999,7 +1048,9 @@ const printCardTex = (lines) => {  // stencil poster print — dark board, ivory
   gg.fillStyle = grd; gg.fillRect(0, 0, 256, 128);
   gg.strokeStyle = 'rgba(240,230,210,.28)'; gg.lineWidth = 3; gg.strokeRect(6, 6, 244, 116);
   gg.fillStyle = '#efe6d2'; gg.textAlign = 'center'; gg.textBaseline = 'middle';
-  gg.font = "900 44px 'Arial Black',Arial,sans-serif"; gg.fillText(lines[0], 128, lines[1] ? 44 : 64);
+  let size = 44; gg.font = `900 ${size}px 'Arial Black',Arial,sans-serif`;
+  while (gg.measureText(lines[0]).width > 236 && size > 16) { size -= 2; gg.font = `900 ${size}px 'Arial Black',Arial,sans-serif`; }
+  gg.fillText(lines[0], 128, lines[1] ? 44 : 64);
   if (lines[1]) { gg.fillStyle = '#c8b878'; gg.font = "600 30px 'Arial',sans-serif"; gg.fillText(lines[1], 128, 92); }
   const t = new H.THREE.CanvasTexture(c); t.colorSpace = H.THREE.SRGBColorSpace; return t; };
 const adCard = (lines, x, z, w, h) => {
@@ -1069,9 +1120,9 @@ H.onStep((t, dt) => {
   bargeG.position.set(bx, 0.06, bz);
   bargeG.rotation.y = Math.atan2(dxF, 0.6) - Math.PI / 2;
   bargeG.visible = t >= 2.2;
-  const e = (() => { const tt = smooth(1.6, 9.0, t); return tt * tt * (3 - 2 * tt); })();
+  const e = (() => { const tt = smooth(1.6, 20.0, t); return tt * tt * (3 - 2 * tt); })();
   train.position.x = train.userData.x0 + (train.userData.xStop - train.userData.x0) * e;
-  train.visible = t >= 1.6;                      // it enters frame-right only once the world stands
+  train.visible = t >= 0.35;                     // a lit shape far down the eastern line from the first stand
   // the spring wave: accents along the line erupt as the heat of the headlamp reaches them
   const trainX = train.position.x;
   for (const w of waveSprings) {
@@ -1099,20 +1150,20 @@ H.onRestart(() => life.reset(H.target));
 const gradedMats = [];
 H.scene.traverse((o) => { const m = o.material; if (m && m.color && !m.userData.__seasonBase) { m.userData.__seasonBase = m.color.clone(); gradedMats.push(m); } });
 const seasonGrade = [
-  new H.THREE.Color(0.82, 0.86, 1.02),   // winter — pale steel, blue in the shadows
+  new H.THREE.Color(0.88, 0.91, 1.04),   // winter — pale steel, blue in the shadows
   new H.THREE.Color(0.83, 1.07, 0.78),   // spring — fresh, green-leaning
   new H.THREE.Color(0.96, 1.04, 0.70),   // summer — hot, saturated
   new H.THREE.Color(1.07, 0.84, 0.52),   // autumn — rust and amber
 ];
 const gradeAt = (t) => {
-  const keys = [[0, 0], [9.5, 0], [11.0, 1], [13.0, 1], [15.0, 2], [17.0, 2], [18.6, 3], [20, 3]];
+  const keys = [[0, 0], [6.8, 0], [8.6, 1], [11.4, 1], [13.2, 2], [15.8, 2], [17.6, 3], [20, 3]];
   for (let i = 0; i < keys.length - 1; i++) {
     const [t0, s0] = keys[i], [t1, s1] = keys[i + 1];
     if (t >= t0 && t <= t1) { const u = (t - t0) / (t1 - t0), w = u * u * (3 - 2 * u); return seasonGrade[s0].clone().lerp(seasonGrade[s1], w); }
   }
   return seasonGrade[3].clone();
 };
-const phaseAt = (t) => t < 8.0 ? 0 : t < 12.0 ? 1 : t < 15.5 ? 2 : 3;   // winter → spring → summer → autumn
+const phaseAt = (t) => t < 5.5 ? 0 : t < 10.5 ? 1 : t < 14.0 ? 2 : 3;   // winter → spring → summer → autumn
 
 // ---- the film: one committed dolly-in and rise, pre-dawn into first light ----------------------------------------------
 const glide = glideSchedule({ duration: 20, fps: 60, holdStart: 0.6, easeIn: 2.6, easeOut: 4.3, holdEnd: 2.9 });
@@ -1123,8 +1174,8 @@ const cam = (t) => {
   const tk = smooth(1.6, 4.0, t);                 // 0 = establishing drift, 1 = locked onto the S3
   // pose A — establishing: a held, grand wide of the approach
   const aIt = glide(t);
-  const aTgt = [10.5 - 2.4 * aIt, 4.4 + 1.1 * aIt, -7.0 - 3.0 * aIt];
-  const aAzim = -0.58 - 0.08 * aIt, aDist = 29 - 5 * aIt, aPitch = 26 - 4 * aIt;
+  const aTgt = [76.5 - 2.0 * aIt, 2.6 + 0.8 * aIt, -14.5 - 0.8 * aIt];
+  const aAzim = -0.42 - 0.04 * aIt, aDist = 33 - 3 * aIt, aPitch = 19.5 - 2 * aIt;
   // pose B — locked lead-chase: camera ahead-east of the set looking back down the axis — the plaza behind her
   const tX = train.visible ? train.position.x + 4.98 : 26 + 4.98;
   const bTgt = [tX + 0.4, 2.9, -17.0];
@@ -1147,9 +1198,9 @@ H.cue(0.3, () => H.setOpen(true));
 // the score: two bars of felt piano over the dawn (Fmaj7 -> Am, a slow rise, C major world, 66 bpm)
 const SCORE = {
   bpm: 60, seed: 1872, gain: 0.55, wet: 0.36, reverbDuration: 2.6, startOffset: 0.1, fadeIn: 1.0, fadeOut: 3.0,
-  bells: [{ t: 18.35, midi: 55, vel: 0.62, pan: -0.25, dur: 3.4 }, { t: 19.3, midi: 62, vel: 0.42, pan: 0.22, dur: 2.6 }],
+  bells: [{ t: 19.5, midi: 55, vel: 0.62, pan: -0.25, dur: 2.0 }, { t: 19.88, midi: 62, vel: 0.4, pan: 0.22, dur: 1.5 }],
   flourishes: [{ t: 7.6, notes: [84, 91], step: 0.32, vel: 0.5, pan: 0.6 },   // the M4's ding-ding at the corner
-               { t: 17.0, notes: [88, 92], step: 0.16, vel: 0.3, pan: 0.3 }],
+               { t: 16.9, notes: [88, 92], step: 0.16, vel: 0.3, pan: 0.3 }],
   bars: [
     { beats: 4, chord: [29, 45, 48, 52],   // F A C F (bass first, broken upward)
       bass: [[0, 29, 0.34], [1, 33, 0.2], [1.5, 36, 0.2], [2, 40, 0.2], [2.5, 45, 0.16], [3.5, 33, 0.16]],
